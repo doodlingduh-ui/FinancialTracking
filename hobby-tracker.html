@@ -362,6 +362,7 @@
       gap: 8px;
       margin-top: 16px;
     }
+    .form-error { color: var(--danger); font-size: 0.85rem; margin-top: 8px; }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -384,7 +385,10 @@
   <main>
     <div class="sync-banner">
       <span id="syncStatus"><span class="status-dot local"></span>Loading...</span>
-      <button class="btn btn-ghost btn-sm" id="refreshBtn">Refresh</button>
+      <span>
+        <button class="btn btn-ghost btn-sm" id="connectBtn">Connect Google Sheet</button>
+        <button class="btn btn-ghost btn-sm" id="refreshBtn">Refresh</button>
+      </span>
     </div>
 
     <!-- Stats Summary -->
@@ -513,6 +517,32 @@
     </div>
   </div>
 
+  <!-- Connect Modal -->
+  <div class="modal-backdrop" id="connectBackdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Connect Google Sheet</h2>
+        <button type="button" class="btn btn-ghost btn-sm" id="closeConnectBtn">Close</button>
+      </div>
+      <form id="connectForm">
+        <div class="form-group">
+          <label for="webAppUrl">Web app URL</label>
+          <input type="url" id="webAppUrl" required placeholder="https://script.google.com/macros/s/.../exec" />
+        </div>
+        <div class="form-group">
+          <label for="secretCode">Secret code</label>
+          <input type="password" id="secretCode" required autocomplete="off" placeholder="Same code as in Code.gs" />
+        </div>
+        <p class="card-meta">Saved only in this browser. Don't connect on a shared computer.</p>
+        <p class="form-error" id="connectError" role="alert"></p>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-danger hidden" id="disconnectBtn">Disconnect</button>
+          <button type="submit" class="btn btn-primary" id="saveConnectBtn">Connect</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Log Session Modal -->
   <div class="modal-backdrop" id="sessionBackdrop">
     <div class="modal">
@@ -537,8 +567,45 @@
   </div>
 
   <script>
-    const isAppsScript = typeof google !== "undefined" && google.script && google.script.run;
     const STORAGE_KEY = "hobby_tracker_arts_reading_v1";
+    const CONNECTION_KEY = "hobby_tracker_connection_v1";
+
+    // { url, secret } when linked to a Google Sheet, otherwise null.
+    let connection = null;
+    try {
+      connection = JSON.parse(localStorage.getItem(CONNECTION_KEY));
+    } catch (err) { /* storage unavailable or unreadable: stay in local mode */ }
+
+    // Sends one request to the Apps Script web app and returns the full list of entries.
+    async function callSheet(action, data = {}, target = connection) {
+      const stop = new AbortController();
+      const timer = setTimeout(() => stop.abort(), 30000);
+      let text;
+      try {
+        // A plain-text body avoids a CORS preflight, which Apps Script can't answer.
+        const res = await fetch(target.url, {
+          method: "POST",
+          body: JSON.stringify({ secret: target.secret, action, ...data }),
+          signal: stop.signal
+        });
+        text = await res.text();
+      } catch (err) {
+        throw new Error(err.name === "AbortError"
+          ? "Google took too long to answer. Try again."
+          : 'Could not reach the web app. Check your internet, the URL, and that access is set to "Anyone".');
+      } finally {
+        clearTimeout(timer);
+      }
+      let reply;
+      try {
+        reply = JSON.parse(text);
+      } catch (err) {
+        throw new Error('Google sent a web page instead of data. Check that access is set to "Anyone" and that you deployed a new version.');
+      }
+      if (!reply.ok) throw new Error(reply.error || "Unknown error");
+      if (!Array.isArray(reply.items)) throw new Error("The web app did not return a list.");
+      return reply.items;
+    }
 
     let items = [];
     let activeTab = "dashboard";
@@ -548,7 +615,7 @@
     // One Sheets call at a time, so a slow response can't overwrite a newer change.
     function setBusy(value) {
       busy = value;
-      document.querySelectorAll("#contentArea button, #saveBtn, #saveSessionBtn, #refreshBtn")
+      document.querySelectorAll("#contentArea button, #saveBtn, #saveSessionBtn, #refreshBtn, #connectBtn, #saveConnectBtn, #disconnectBtn")
         .forEach((b) => { b.disabled = value; });
     }
 
@@ -611,29 +678,20 @@
     }
 
     function loadData() {
-      if (isAppsScript) {
+      document.getElementById("connectBtn").textContent = connection ? "Connection" : "Connect Google Sheet";
+      if (connection) {
         setBusy(true);
         setSyncStatus("Syncing with Google Sheet...", true);
-        google.script.run
-          .withSuccessHandler((data) => {
-            setBusy(false);
-            if (Array.isArray(data)) {
-              items = data;
-              setSyncStatus("Connected to Google Sheets", true);
-            } else {
-              setSyncStatus("Sheet error: no list returned. Check getHobbies() (raw Date values can cause this).", false);
-            }
-            render();
+        callSheet("list")
+          .then((list) => {
+            items = list;
+            setSyncStatus("Connected to Google Sheets", true);
           })
-          .withFailureHandler((err) => {
-            setBusy(false);
-            setSyncStatus("Sheet error: " + err.message, false);
-            render();
-          })
-          .getHobbies();
+          .catch((err) => setSyncStatus("Sheet error: " + err.message, false))
+          .finally(() => { setBusy(false); render(); });
       } else {
         let raw = null;
-        let message = "Local Preview Mode (localStorage)";
+        let message = "Saved in this browser only";
         try {
           raw = localStorage.getItem(STORAGE_KEY);
           const parsed = raw ? JSON.parse(raw) : sampleData;
@@ -658,30 +716,22 @@
 
     function persistSave(record, onSaved) {
       if (busy) return;
-      if (isAppsScript) {
+      if (connection) {
         setBusy(true);
         setSyncStatus("Saving to Google Sheet...", true);
-        google.script.run
-          .withSuccessHandler((updatedList) => {
+        callSheet("save", { record })
+          .then((list) => {
             setBusy(false);
+            items = list;
             if (onSaved) onSaved();
-            if (!Array.isArray(updatedList)) { loadData(); return; }
-            items = updatedList;
-            // A sheet without a "sessions" column drops the count, which would skew the averages.
-            const saved = items.find((i) => i.id === record.id);
-            if (record.sessions > 0 && saved && !Number(saved.sessions)) {
-              setSyncStatus('Saved, but the session count was not kept. Add a "sessions" column to the Sheet.', false);
-            } else {
-              setSyncStatus("Saved to Google Sheets", true);
-            }
+            setSyncStatus("Saved to Google Sheets", true);
             render();
           })
-          .withFailureHandler((err) => {
+          .catch((err) => {
             setBusy(false);
             setSyncStatus("Save failed", false);
             alert("Failed to save: " + err.message);
-          })
-          .saveHobby(record);
+          });
       } else {
         const idx = items.findIndex((i) => i.id === record.id);
         if (idx >= 0) items[idx] = record;
@@ -696,22 +746,21 @@
     function persistDelete(id) {
       if (busy) return;
       if (!confirm("Delete this entry?")) return;
-      if (isAppsScript) {
+      if (connection) {
         setBusy(true);
         setSyncStatus("Deleting from Google Sheet...", true);
-        google.script.run
-          .withSuccessHandler((updatedList) => {
+        callSheet("delete", { id })
+          .then((list) => {
             setBusy(false);
-            items = Array.isArray(updatedList) ? updatedList : items.filter((i) => i.id !== id);
+            items = list;
             setSyncStatus("Connected to Google Sheets", true);
             render();
           })
-          .withFailureHandler((err) => {
+          .catch((err) => {
             setBusy(false);
             setSyncStatus("Delete failed", false);
             alert("Delete failed: " + err.message);
-          })
-          .deleteHobby(id);
+          });
       } else {
         items = items.filter((i) => i.id !== id);
         const ok = writeLocal();
@@ -1096,6 +1145,55 @@ ${isArt ? "" : `<button class="btn btn-ghost btn-sm" data-action="pages" data-id
       persistSave(record, () => { if (session === formSession) closeModal(); });
     });
     document.getElementById("hobbyForm").addEventListener("input", clearFormErrors);
+
+    // Connect form
+    const connectModal = document.getElementById("connectBackdrop");
+    const connectError = document.getElementById("connectError");
+
+    document.getElementById("connectBtn").addEventListener("click", () => {
+      document.getElementById("webAppUrl").value = connection ? connection.url : "";
+      document.getElementById("secretCode").value = connection ? connection.secret : "";
+      document.getElementById("disconnectBtn").classList.toggle("hidden", !connection);
+      connectError.textContent = "";
+      connectModal.classList.add("open");
+    });
+    document.getElementById("closeConnectBtn").addEventListener("click", () => connectModal.classList.remove("open"));
+    document.getElementById("connectForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (busy) return;
+      const target = {
+        url: document.getElementById("webAppUrl").value.trim(),
+        secret: document.getElementById("secretCode").value.trim()
+      };
+      if (!/^https:\/\/script\.google\.com\/\S+\/exec$/.test(target.url)) {
+        connectError.textContent = "Use the web app URL. It starts with https://script.google.com and ends with /exec.";
+        return;
+      }
+      connectError.textContent = "Connecting...";
+      setBusy(true);
+      try {
+        const list = await callSheet("list", {}, target);
+        connection = target;
+        items = list;
+        let kept = true;
+        try {
+          localStorage.setItem(CONNECTION_KEY, JSON.stringify(target));
+        } catch (err) { kept = false; }
+        document.getElementById("connectBtn").textContent = "Connection";
+        setSyncStatus(kept ? "Connected to Google Sheets" : "Connected, but this browser won't remember it", true);
+        connectModal.classList.remove("open");
+      } catch (err) {
+        connectError.textContent = err.message;
+      }
+      setBusy(false);
+      render();
+    });
+    document.getElementById("disconnectBtn").addEventListener("click", () => {
+      connection = null;
+      try { localStorage.removeItem(CONNECTION_KEY); } catch (err) { /* storage unavailable */ }
+      connectModal.classList.remove("open");
+      loadData();
+    });
 
     loadData();
   </script>
