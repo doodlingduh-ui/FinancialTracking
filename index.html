@@ -1,0 +1,2143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Personal Finance Tracker (THB) — Offline</title>
+  <style>
+    /* ============================================================
+       DESIGN TOKENS & RESET (100% Offline, Zero External CDNs)
+       ============================================================ */
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-light: #64748b;
+
+      --primary: #0f766e;
+      --primary-hover: #0d9488;
+      --primary-soft: #ccfbf1;
+      --primary-text: #115e59;
+
+      --blue: #1d4ed8;
+      --blue-soft: #dbeafe;
+      --amber: #b45309;
+      --amber-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --success: #15803d;
+      --success-soft: #dcfce7;
+      --slate-dark: #0f172a;
+
+      --radius: 14px;
+      --radius-sm: 9px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.07), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.12);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans Thai", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 64px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container { max-width: 1140px; margin: 0 auto; padding: 16px; }
+
+    /* Header */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: var(--shadow);
+    }
+    .header-inner {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-badge {
+      width: 40px; height: 40px; border-radius: 11px;
+      background: linear-gradient(135deg, var(--primary), #0284c7);
+      color: #fff; display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 20px; box-shadow: 0 2px 6px rgba(15, 118, 110, 0.25);
+    }
+    .brand h1 { font-size: 17px; font-weight: 800; letter-spacing: -0.01em; }
+    .brand p { font-size: 12px; color: var(--text-light); }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    /* Buttons */
+    button, .btn {
+      font-family: inherit; font-size: 13px; font-weight: 600;
+      border-radius: var(--radius-sm); border: 1px solid var(--border-strong);
+      background: var(--surface); color: var(--text);
+      padding: 8px 13px; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+    }
+    button:hover { background: var(--surface-subtle); border-color: #94a3b8; }
+    button:active { transform: translateY(1px); }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+    .btn-danger { background: var(--danger-soft); border-color: #fecaca; color: var(--danger); }
+    .btn-danger:hover { background: #fecaca; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+    /* Top Summary Strip */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 900px) { .summary-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 500px) { .summary-grid { grid-template-columns: 1fr; } }
+
+    .stat-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow);
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .stat-label { font-size: 11.5px; font-weight: 700; color: var(--text-light); text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat-value { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .stat-sub { font-size: 12px; color: var(--text-muted); }
+
+    .text-success { color: var(--success); }
+    .text-danger { color: var(--danger); }
+    .text-primary { color: var(--primary); }
+    .text-blue { color: var(--blue); }
+    .text-amber { color: var(--amber); }
+
+    /* Navigation Tabs */
+    .tabs {
+      position: relative;
+      z-index: 1;
+      display: flex; gap: 8px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 6px; margin-bottom: 16px; overflow-x: auto; box-shadow: var(--shadow);
+    }
+    .tab-btn {
+      flex: 1; min-width: 150px; border: none; background: transparent;
+      color: var(--text-muted); padding: 11px 14px; border-radius: 10px;
+      font-size: 13.5px; font-weight: 700; white-space: nowrap;
+      cursor: pointer; user-select: none; position: relative; z-index: 101;
+    }
+    .tab-btn:hover { background: var(--surface-subtle); color: var(--text); }
+    .tab-btn.active { background: var(--slate-dark); color: #fff; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2); }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; animation: fadeIn 0.16s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Layout & Cards */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    @media (max-width: 860px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 14px; padding-bottom: 10px;
+      border-bottom: 1px solid var(--border); flex-wrap: wrap;
+    }
+    .card-title { font-size: 15px; font-weight: 700; }
+    .card-subtitle { font-size: 12px; color: var(--text-light); margin-top: 2px; }
+
+    /* Liquid Cash Hero Banner */
+    .hero-banner {
+      background: linear-gradient(135deg, #0f766e 0%, #0369a1 100%);
+      color: #fff; border-radius: var(--radius); padding: 20px 22px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 14px; margin-bottom: 16px; box-shadow: var(--shadow-md);
+    }
+    .hero-banner .hero-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.88; }
+    .hero-banner .hero-value { font-size: 32px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .hero-split { display: flex; gap: 20px; flex-wrap: wrap; }
+    .hero-split-item { background: rgba(255, 255, 255, 0.14); padding: 10px 14px; border-radius: 10px; }
+    .hero-split-item div:first-child { font-size: 11px; text-transform: uppercase; opacity: 0.88; font-weight: 700; }
+    .hero-split-item div:last-child { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+    /* Badges */
+    .badge {
+      display: inline-flex; align-items: center; padding: 3px 9px;
+      border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap;
+    }
+    .badge-teal { background: var(--primary-soft); color: var(--primary-text); }
+    .badge-blue { background: var(--blue-soft); color: var(--blue); }
+    .badge-amber { background: var(--amber-soft); color: var(--amber); }
+    .badge-red { background: var(--danger-soft); color: var(--danger); }
+    .badge-green { background: var(--success-soft); color: var(--success); }
+    .badge-slate { background: #e2e8f0; color: #334155; }
+
+    /* Inputs */
+    input[type="text"], input[type="password"], input[type="number"], input[type="date"], select {
+      font-family: inherit; font-size: 13px; padding: 8px 10px;
+      border: 1px solid var(--border-strong); border-radius: 8px;
+      background: #fff; color: var(--text); outline: none;
+    }
+    input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14); }
+    input.num { text-align: right; font-variant-numeric: tabular-nums; width: 120px; }
+
+    /* Accounts Grid */
+    .accounts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 12px;
+    }
+    .account-card {
+      background: var(--surface-subtle); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .account-card.cash-card { background: #f0fdf4; border-color: #bbf7d0; }
+    .account-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .account-name { font-size: 14px; font-weight: 700; }
+    .account-role { font-size: 11.5px; color: var(--text-light); }
+    .account-input {
+      width: 100%; font-size: 18px; font-weight: 800; text-align: right;
+      font-variant-numeric: tabular-nums; padding: 8px 10px;
+    }
+
+    /* Rows */
+    .line-row {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 9px 0; border-bottom: 1px dashed var(--border);
+    }
+    .line-row:last-child { border-bottom: none; }
+    .line-row.highlight {
+      background: var(--primary-soft); padding: 10px 12px; border-radius: 10px;
+      border: 1px solid #99f6e4; margin: 6px 0;
+    }
+    .line-info { flex: 1; min-width: 0; }
+    .line-title { font-size: 13.5px; font-weight: 600; }
+    .line-note { font-size: 11.5px; color: var(--text-light); }
+
+    .total-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 14px; background: var(--surface-subtle); border: 1px solid var(--border);
+      border-radius: 10px; margin-top: 10px; font-weight: 800; font-size: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .form-inline {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border);
+    }
+    .form-inline input[type="text"] { flex: 1; min-width: 140px; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left; font-size: 11.5px; font-weight: 700; color: var(--text-light);
+      text-transform: uppercase; letter-spacing: 0.03em; padding: 9px 10px;
+      border-bottom: 1px solid var(--border); background: var(--surface-subtle);
+    }
+    td { padding: 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr.highlight-row { background: #f0fdfa; }
+    .text-right { text-align: right; }
+
+    /* Debts & Progress */
+    .debt-card {
+      background: var(--surface-subtle); border: 1px solid var(--border);
+      border-radius: 12px; padding: 15px; margin-bottom: 12px;
+    }
+    .debt-card.focus { border-color: var(--primary); background: #f0fdfa; box-shadow: 0 0 0 1px var(--primary); }
+    .debt-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+    .debt-meta { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 12.5px; color: var(--text-muted); margin-top: 8px; }
+    .progress-track { width: 100%; height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin: 8px 0 4px; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--primary), #0284c7); border-radius: 999px; transition: width 0.2s ease; }
+    .progress-fill.danger { background: linear-gradient(90deg, #dc2626, #f97316); }
+    .progress-fill.amber { background: linear-gradient(90deg, #d97706, #eab308); }
+
+    .segmented { display: inline-flex; background: #e2e8f0; border-radius: 9px; padding: 3px; }
+    .segmented button { border: none; background: transparent; padding: 6px 12px; font-size: 12px; border-radius: 7px; color: var(--text-muted); }
+    .segmented button.active { background: #fff; color: var(--text); box-shadow: var(--shadow); }
+
+    /* Timeline */
+    .timeline-item {
+      display: flex; align-items: flex-start; gap: 14px; padding: 13px 14px;
+      border: 1px solid var(--border); border-radius: 12px; margin-bottom: 10px; background: var(--surface);
+    }
+    .timeline-item.paid { background: #f8fafc; opacity: 0.72; }
+    .timeline-item.paid .tl-title { text-decoration: line-through; color: var(--text-light); }
+    .timeline-item.income { background: #f0fdf4; border-color: #bbf7d0; }
+    .timeline-date {
+      min-width: 78px; text-align: center; padding: 6px 8px; border-radius: 9px;
+      background: #f1f5f9; font-size: 12px; font-weight: 800; color: var(--slate-dark);
+    }
+    .timeline-item.income .timeline-date { background: #dcfce7; color: var(--success); }
+    .tl-check { width: 20px; height: 20px; margin-top: 2px; cursor: pointer; accent-color: var(--primary); }
+    .tl-body { flex: 1; min-width: 0; }
+    .tl-title { font-size: 14px; font-weight: 700; }
+    .tl-sub { font-size: 12px; color: var(--text-light); margin-top: 2px; }
+    .tl-amount { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .helper-note {
+      font-size: 12.5px; color: var(--text-muted); background: var(--surface-subtle);
+      border-left: 3px solid var(--primary); padding: 10px 12px; border-radius: 0 8px 8px 0; margin-top: 10px;
+    }
+
+    /* Modal & Toast */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 90;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: var(--surface); border-radius: var(--radius); padding: 20px; width: 100%; max-width: 420px; box-shadow: var(--shadow-md); }
+    .modal h3 { font-size: 16px; margin-bottom: 12px; }
+    .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+    .field label { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+    /* Forecast & Simulator Sliders */
+    .slider-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px 20px;
+    }
+    @media (max-width: 720px) { .slider-grid { grid-template-columns: 1fr; } }
+    .slider-item {
+      display: flex; flex-direction: column; gap: 6px;
+      background: var(--surface-subtle); border: 1px solid var(--border);
+      border-radius: 10px; padding: 11px 13px;
+    }
+    .slider-top {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-size: 12.5px; font-weight: 700;
+    }
+    .slider-val {
+      font-size: 14px; font-weight: 800; color: var(--primary);
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="range"] {
+      width: 100%; accent-color: var(--primary); cursor: pointer;
+    }
+    .preset-row {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;
+    }
+    .milestone-row {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px;
+    }
+    .chart-box {
+      width: 100%; background: var(--surface-subtle); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; overflow: hidden;
+    }
+    .chart-legend {
+      display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; font-weight: 700;
+      margin-bottom: 8px; color: var(--text-muted);
+    }
+    .legend-dot {
+      display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px;
+    }
+    details.sim-details {
+      margin-top: 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface);
+    }
+    details.sim-details summary {
+      padding: 11px 14px; font-size: 13.5px; font-weight: 700; cursor: pointer;
+      user-select: none; list-style: none; display: flex; justify-content: space-between; align-items: center;
+    }
+    details.sim-details summary::-webkit-details-marker { display: none; }
+
+    #toast {
+      position: fixed; bottom: 20px; right: 20px; background: var(--slate-dark); color: #fff;
+      padding: 11px 16px; border-radius: 10px; font-size: 13px; font-weight: 600;
+      box-shadow: var(--shadow-md); opacity: 0; pointer-events: none;
+      transform: translateY(10px); transition: all 0.2s ease; z-index: 100;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+    .hidden-input { display: none; }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header -->
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-badge">฿</div>
+        <div>
+          <h1>Personal Finance Tracker</h1>
+          <p>28th-to-27th Payday Cycle • Auto-saved locally</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="syncBtn" onclick="openSync()">☁ Sync: off</button>
+        <button type="button" class="btn-danger btn-sm" onclick="confirmClick(this, resetAllDefaults, sync.url ? 'Tap again: clears the Sheet too' : '')">↺ Reset Defaults</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Top Summary Strip -->
+    <section class="summary-grid" aria-label="Financial Summary">
+      <div class="stat-card">
+        <span class="stat-label">Net Take-Home Pay</span>
+        <span class="stat-value text-primary" id="sumNetPay">฿0</span>
+        <span class="stat-sub">Salary + COLA + Phone</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Total Debt Remaining</span>
+        <span class="stat-value text-danger" id="sumTotalDebt">฿0</span>
+        <span class="stat-sub" id="sumDebtMinsSub">Monthly mins: ฿0</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Total Liquid Cash</span>
+        <span class="stat-value text-blue" id="sumLiquid">฿0</span>
+        <span class="stat-sub" id="sumLiquidSub">Cash: ฿0 • Banks: ฿0</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Monthly Surplus</span>
+        <span class="stat-value text-success" id="sumSurplus">฿0</span>
+        <span class="stat-sub" id="sumSurplusSub">After fixed, variable & debt</span>
+      </div>
+    </section>
+    <!-- 6 Bulletproof Tabs (Default: Cash & Banks) -->
+    <nav class="tabs" role="tablist" aria-label="Finance Tabs">
+      <button type="button" class="tab-btn active" data-tab="cash" onclick="switchTab('cash', this)">🏦 Cash & Banks</button>
+      <button type="button" class="tab-btn" data-tab="income" onclick="switchTab('income', this)">💰 Income & Cash Flow</button>
+      <button type="button" class="tab-btn" data-tab="debts" onclick="switchTab('debts', this)">💳 Debts & Payoff</button>
+      <button type="button" class="tab-btn" data-tab="investments" onclick="switchTab('investments', this)">📈 Investments & Savings</button>
+      <button type="button" class="tab-btn" data-tab="duedates" onclick="switchTab('duedates', this)">📅 Due Dates</button>
+      <button type="button" class="tab-btn" data-tab="forecast" onclick="switchTab('forecast', this)">🔮 Forecast & Simulator</button>
+    </nav>
+
+    <!-- ======================================================
+         TAB 1: CASH & BANKS (Default Active)
+         ====================================================== -->
+    <section id="tab-cash" class="tab-panel active" style="display:block;">
+      <div class="hero-banner">
+        <div>
+          <div class="hero-label">Total Liquid Cash & Bank Balances</div>
+          <div class="hero-value" id="heroTotalLiquid">฿0</div>
+        </div>
+        <div class="hero-split">
+          <div class="hero-split-item">
+            <div>Physical Cash</div>
+            <div id="heroCashOnly">฿0</div>
+          </div>
+          <div class="hero-split-item">
+            <div>All 7 Banks</div>
+            <div id="heroBanksOnly">฿0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Your 8 Accounts (Leave blank or type your balance anytime)</div>
+            <div class="card-subtitle">Balances update automatically whenever you log an expense, income, or transfer below</div>
+          </div>
+          <span class="badge badge-teal">Auto-saved</span>
+        </div>
+        <div class="accounts-grid" id="accountsGrid"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Quick Expense / Income / Transfer Logger</div>
+            <div class="card-subtitle">Pick a type, select your account(s), and balances adjust immediately</div>
+          </div>
+        </div>
+
+        <div class="form-inline" style="border-top:none; margin-top:0; padding-top:0;">
+          <select id="txType" onchange="onTxTypeChange()">
+            <option value="expense">Expense (−)</option>
+            <option value="income">Income (+)</option>
+            <option value="transfer">Transfer (⇄)</option>
+          </select>
+          <input type="date" id="txDate" />
+          <select id="txCategory" title="Expense category"><option>Food</option><option>Transport</option><option>Rent</option><option>Utilities</option><option>Phone &amp; Internet</option><option>Shopping</option><option>Social</option><option>Health</option><option>Insurance</option><option>Family</option><option>Pet</option><option>Debt</option><option>Other</option></select>
+          <label for="txFromAccount" class="line-note">Bank / Cash:</label>
+          <select id="txFromAccount" title="Bank or cash"></select>
+          <span id="txArrow" style="display:none; font-weight:800; color:var(--text-light);">→</span>
+          <select id="txToAccount" style="display:none;" title="Destination Account"></select>
+          <input type="text" id="txNote" placeholder="Note (e.g., Lunch, Rent, ATM withdraw)" />
+          <input type="number" class="num" id="txAmount" placeholder="฿ Amount" step="10" />
+          <button type="button" class="btn-primary" onclick="addTransaction()">+ Log</button>
+        </div>
+
+        <div class="line-note" style="margin-top:12px;">Remaining in each account</div>
+        <div id="balanceStrip" class="milestone-row" style="margin-top:6px;"></div>
+
+        <div class="table-wrap" style="margin-top: 14px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Category</th>
+                <th>Account(s)</th>
+                <th>Note</th>
+                <th class="text-right">Amount</th>
+                <th class="text-right">Balance after</th>
+                <th class="text-right">Undo / Delete</th>
+              </tr>
+            </thead>
+            <tbody id="txHistoryBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================
+         TAB 2: INCOME & CASH FLOW
+         ====================================================== -->
+    <section id="tab-income" class="tab-panel" style="display:none;">
+      <div class="grid-2">
+        <!-- Payslip baseline -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Recurring Monthly Payslip Baseline</div>
+              <div class="card-subtitle">Paid on the 28th of every month (all editable)</div>
+            </div>
+            <span class="badge badge-teal" id="cfNetBadge">Net ฿0</span>
+          </div>
+
+          <div class="line-row">
+            <div class="line-info"><div class="line-title">Base Salary</div><div class="line-note">Basis for 15% Provident Fund</div></div>
+            <input type="number" class="num" id="inBaseSalary" step="100" oninput="updateIncomeField('baseSalary', this.value)" />
+          </div>
+          <div class="line-row">
+            <div class="line-info"><div class="line-title">Mobile Phone Allowance</div><div class="line-note">Recurring monthly allowance</div></div>
+            <input type="number" class="num" id="inPhoneAllow" step="50" oninput="updateIncomeField('phoneAllow', this.value)" />
+          </div>
+          <div class="line-row">
+            <div class="line-info"><div class="line-title">COLA</div><div class="line-note">Cost of living allowance</div></div>
+            <input type="number" class="num" id="inCola" step="50" oninput="updateIncomeField('cola', this.value)" />
+          </div>
+          <div class="total-bar" style="margin-top:6px; margin-bottom:10px;">
+            <span>Total Gross Recurring</span>
+            <span id="cfGrossTotal">฿0</span>
+          </div>
+
+          <div class="line-row highlight">
+            <div class="line-info"><div class="line-title">Provident Fund (15% locked) 🔒</div><div class="line-note">15% of Base Salary</div></div>
+            <strong class="text-primary" id="cfPvdDisplay">฿0</strong>
+          </div>
+          <div class="line-row">
+            <div class="line-info"><div class="line-title">Social Security (SSO)</div><div class="line-note">Monthly payroll deduction</div></div>
+            <input type="number" class="num" id="inSso" step="25" oninput="updateIncomeField('sso', this.value)" />
+          </div>
+          <div class="line-row">
+            <div class="line-info"><div class="line-title">Income Tax (Recurred Income)</div><div class="line-note">From your payslip</div></div>
+            <input type="number" class="num" id="inTax" step="0.1" oninput="updateIncomeField('tax', this.value)" />
+          </div>
+          <div class="total-bar">
+            <span>Recurring Net Take-Home Pay</span>
+            <span class="text-primary" id="cfNetTotal">฿0</span>
+          </div>
+        </div>
+
+        <!-- Monthly Surplus -->
+        <div>
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Monthly Cash Flow Summary</div>
+                <div class="card-subtitle">Auto-calculated from all tabs</div>
+              </div>
+              <span id="cfBadge" class="badge badge-green">Surplus</span>
+            </div>
+            <div class="line-row"><div class="line-title">Recurring Net Take-Home Pay</div><strong class="text-primary" id="cfSumIncome">฿0</strong></div>
+            <div class="line-row"><div class="line-title">Fixed & Sinking Funds</div><strong id="cfSumFixed">−฿0</strong></div>
+            <div class="line-row"><div class="line-title">Variable & Lifestyle</div><strong id="cfSumVar">−฿0</strong></div>
+            <div class="line-row"><div class="line-title">Debt Minimums (Debts Tab)</div><strong class="text-danger" id="cfSumDebt">−฿0</strong></div>
+            <div class="line-row"><div class="line-title">Mutual Funds (Investments Tab)</div><strong id="cfSumFunds">฿0</strong></div>
+            <div class="total-bar">
+              <span>Monthly Surplus / Deficit</span>
+              <span id="cfSumSurplus">฿0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div><div class="card-title">Fixed & Sinking Funds</div><div class="card-subtitle">Rent, support, insurance, utilities</div></div>
+          </div>
+          <div id="fixedList"></div>
+          <div class="total-bar"><span>Total Fixed & Sinking</span><span id="fixedTotalDisplay">฿0</span></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div><div class="card-title">Variable & Lifestyle</div><div class="card-subtitle">Adjustable daily/monthly spending</div></div>
+          </div>
+          <div id="variableList"></div>
+          <div class="total-bar"><span>Total Variable & Lifestyle</span><span id="variableTotalDisplay">฿0</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================
+         TAB 3: DEBTS & PAYOFF
+         ====================================================== -->
+    <section id="tab-debts" class="tab-panel" style="display:none;">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Debts & Payoff Strategy</div>
+            <div class="card-subtitle">Edit balances directly or click "+ Log Payment" to optionally deduct from a Cash/Bank account</div>
+          </div>
+          <div class="segmented">
+            <button type="button" id="stratSnowball" onclick="setStrategy('snowball')">Snowball (Smallest First)</button>
+            <button type="button" id="stratAvalanche" onclick="setStrategy('avalanche')">Avalanche (Highest APR)</button>
+          </div>
+        </div>
+        <div class="helper-note" id="strategyNote" style="margin-top:0; margin-bottom:14px;"></div>
+        <div id="debtsList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Debt Payment History</div>
+          <button type="button" class="btn-sm" onclick="confirmClick(this, clearDebtHistory)">Clear History</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>Debt</th><th>Account / Note</th><th class="text-right">Amount Paid</th></tr></thead>
+            <tbody id="debtHistoryBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================
+         TAB 4: INVESTMENTS & SAVINGS
+         ====================================================== -->
+    <section id="tab-investments" class="tab-panel" style="display:none;">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Provident Fund (15% Locked)</div>
+              <div class="card-subtitle">Enter the totals from your payslip</div>
+            </div>
+            <span class="badge badge-teal">Active</span>
+          </div>
+          <div class="line-row"><div class="line-title">2026 YTD Employee Contribution</div><input type="number" class="num" id="inPvdEmp" onchange="updatePvdYtd('pvdYtdEmp', this.value)" /></div>
+          <div class="line-row"><div class="line-title">2026 YTD Company Match</div><input type="number" class="num" id="inPvdCo" onchange="updatePvdYtd('pvdYtdCo', this.value)" /></div>
+          <div class="line-row highlight">
+            <div class="line-title">2026 YTD Total Added</div>
+            <strong class="text-primary" id="pvdYtdTotal">฿0</strong>
+          </div>
+          <div class="line-row">
+            <div class="line-info"><div class="line-title">Prior Years' Balance (Editable)</div><div class="line-note">Enter carried-over PVD balance if any</div></div>
+            <input type="number" class="num" id="inPvdPrior" step="1000" oninput="updatePvdPrior(this.value)" />
+          </div>
+          <div class="total-bar">
+            <span>Total Estimated PVD Balance</span>
+            <span class="text-blue" id="pvdGrandTotal">฿0</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Monthly Mutual Funds</div>
+              <div class="card-subtitle">Pause while clearing high-interest debt if you prefer</div>
+            </div>
+            <span id="fundsBadge" class="badge badge-amber">Paused</span>
+          </div>
+          <div class="line-row">
+            <div class="line-info"><div class="line-title">Monthly Target</div><div class="line-note">Added to Cash Flow when Active</div></div>
+            <input type="number" class="num" id="inFundsAmt" step="100" oninput="updateFundsAmount(this.value)" />
+          </div>
+          <div class="line-row">
+            <div class="line-title">Investment Status</div>
+            <div class="segmented">
+              <button type="button" id="btnFundsPaused" onclick="setFundsActive(false)">Paused</button>
+              <button type="button" id="btnFundsActive" onclick="setFundsActive(true)">Active</button>
+            </div>
+          </div>
+          <div class="helper-note">
+            Choose <strong>Active</strong> to include the monthly target in your cash flow.
+          </div>
+        </div>
+      </div>
+
+
+      <div class="card">
+        <div class="card-header"><div><div class="card-title">Fund Transactions</div><div class="card-subtitle">A record only. It does not change bank balances.</div></div></div>
+        <div class="form-inline" style="border-top:none; margin-top:0; padding-top:0;">
+          <input type="date" id="fDate" />
+          <select id="fType" onchange="document.getElementById('fTo').style.display = this.value === 'transfer' ? 'inline-block' : 'none'">
+            <option value="buy">Buy</option><option value="sell">Sell</option><option value="transfer">Transfer</option>
+          </select>
+          <input type="text" id="fName" list="fundNames" placeholder="Fund code" />
+          <input type="text" id="fTo" list="fundNames" placeholder="To fund code" style="display:none;" />
+          <datalist id="fundNames"></datalist>
+          <input type="number" class="num" id="fAmount" placeholder="฿ Amount" />
+          <button type="button" class="btn-primary" onclick="addFundTx()">+ Log</button>
+        </div>
+        <div class="table-wrap" style="margin-top:14px;"><table>
+          <thead><tr><th>Date</th><th>Type</th><th>Fund</th><th class="text-right">Amount</th><th></th></tr></thead>
+          <tbody id="fundTxBody"></tbody>
+        </table></div>
+        <div id="fundTotals" class="milestone-row"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div><div class="card-title">Monthly Provident Fund Log</div><div class="card-subtitle">Entries from Jan 2027 are added to the PVD total. Earlier months are already in the 2026 YTD figure.</div></div></div>
+        <div class="form-inline" style="border-top:none; margin-top:0; padding-top:0;">
+          <input type="month" id="pvdMonth" />
+          <input type="number" class="num" id="pvdEmp" placeholder="Employee ฿" />
+          <input type="number" class="num" id="pvdCo" placeholder="Company ฿" />
+          <button type="button" class="btn-primary" onclick="addPvd()">+ Log</button>
+        </div>
+        <div class="table-wrap" style="margin-top:14px;"><table>
+          <thead><tr><th>Month</th><th class="text-right">Employee</th><th class="text-right">Company</th><th class="text-right">Total</th><th></th></tr></thead>
+          <tbody id="pvdBody"></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <section id="tab-duedates" class="tab-panel" style="display:none;">
+      <div class="card">
+        <div class="card-header">
+          <div><div class="card-title">Due Dates (28th-to-27th cycle)</div><div class="card-subtitle">Tick each bill once paid. Ticking does not change balances.</div></div>
+          <div style="display:flex; gap:8px; align-items:center;"><span class="badge badge-teal" id="dueProgressBadge"></span>
+          <button type="button" class="btn-sm" onclick="resetCycleChecks()">New cycle</button></div>
+        </div>
+        <div id="dueTimelineList"></div>
+      </div>
+    </section>
+
+    <!-- ======================================================
+         TAB 6: FORECAST & SIMULATOR (Safe Sandbox)
+         ====================================================== -->
+    <section id="tab-forecast" class="tab-panel" style="display:none;">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">What-If Financial Forecast & Simulator</div>
+            <div class="card-subtitle">Safe sandbox — drag any slider to test future income, lump sums, or expense cuts without changing your saved tabs</div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn-sm" onclick="pullCurrentToSim()">↺ Pull Current Data</button>
+            <button type="button" class="btn-primary btn-sm" onclick="confirmClick(this, applySimToBudget)">✓ Apply as My Budget Plan</button>
+          </div>
+        </div>
+
+        <div class="preset-row">
+          <button type="button" class="btn-sm" onclick="applySimPreset('baseline')">Current Baseline</button>
+          <button type="button" class="btn-sm" onclick="applySimPreset('planA')">Plan A (Steady Snowball)</button>
+          <button type="button" class="btn-sm" onclick="applySimPreset('newJob')">New Job (+20% Salary)</button>
+        </div>
+
+        <div class="slider-grid">
+          <div class="slider-item">
+            <div class="slider-top">
+              <label for="simIncome">Future Monthly Net Income</label>
+              <span class="slider-val" id="simIncomeVal">฿0</span>
+            </div>
+            <input type="range" id="simIncome" min="0" max="500000" step="1" value="0" oninput="updateSimFromInputs()" />
+          </div>
+
+          <div class="slider-item">
+            <div class="slider-top">
+              <label for="simLump">Lump-Sum Debt Accelerator</label>
+              <span class="slider-val" id="simLumpVal">฿0</span>
+            </div>
+            <input type="range" id="simLump" min="0" max="1000000" step="1" value="0" oninput="updateSimFromInputs()" />
+          </div>
+
+          <div class="slider-item">
+            <div class="slider-top">
+              <label for="simShopping">Shopping / month</label>
+              <span class="slider-val" id="simShoppingVal">฿0</span>
+            </div>
+            <input type="range" id="simShopping" min="0" max="50000" step="1" value="0" oninput="updateSimFromInputs()" />
+          </div>
+
+          <div class="slider-item">
+            <div class="slider-top">
+              <label for="simSocial">Hangouts / Social / month</label>
+              <span class="slider-val" id="simSocialVal">฿0</span>
+            </div>
+            <input type="range" id="simSocial" min="0" max="50000" step="1" value="0" oninput="updateSimFromInputs()" />
+          </div>
+
+          <div class="slider-item">
+            <div class="slider-top">
+              <label for="simFood">Daily Food / month</label>
+              <span class="slider-val" id="simFoodVal">฿0</span>
+            </div>
+            <input type="range" id="simFood" min="0" max="50000" step="1" value="0" oninput="updateSimFromInputs()" />
+          </div>
+
+          <div class="slider-item">
+            <div class="slider-top">
+              <label for="simRent">Rent / month</label>
+              <span class="slider-val" id="simRentVal">฿0</span>
+            </div>
+            <input type="range" id="simRent" min="0" max="100000" step="1" value="0" oninput="updateSimFromInputs()" />
+          </div>
+
+          <div class="slider-item">
+            <div class="slider-top">
+              <label for="simInvest">Investment Restart / month</label>
+              <span class="slider-val" id="simInvestVal">฿0</span>
+            </div>
+            <input type="range" id="simInvest" min="0" max="100000" step="1" value="0" oninput="updateSimFromInputs()" />
+          </div>
+
+          <div class="slider-item">
+            <div class="slider-top">
+              <label for="simHorizon">Projection Horizon</label>
+              <span class="slider-val" id="simHorizonVal">24 months</span>
+            </div>
+            <input type="range" id="simHorizon" min="12" max="36" step="6" value="24" oninput="updateSimFromInputs()" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Live Forecast Summary Cards -->
+      <section class="summary-grid" aria-label="Forecast Summary">
+        <div class="stat-card">
+          <span class="stat-label">Projected Monthly Surplus</span>
+          <span class="stat-value text-success" id="simSumSurplus">฿0</span>
+          <span class="stat-sub">Before any debt payments</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Debt-Free Date</span>
+          <span class="stat-value text-primary" id="simSumFreeDate">—</span>
+          <span class="stat-sub" id="simSumFreeMonths">All debts = ฿0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Est. Interest Saved</span>
+          <span class="stat-value text-blue" id="simSumSaved">฿0</span>
+          <span class="stat-sub">vs. minimums only</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Net Worth at End</span>
+          <span class="stat-value text-amber" id="simSumNetWorth">฿0</span>
+          <span class="stat-sub">Liquid + PVD + Inv. − Debt</span>
+        </div>
+      </section>
+
+      <!-- Pure Inline SVG Dual-Line Chart -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Debt Payoff vs. Cash & Savings Projection</div>
+            <div class="card-subtitle">Pure inline SVG chart (100% offline & Google Sites friendly)</div>
+          </div>
+        </div>
+        <div class="chart-box">
+          <div class="chart-legend">
+            <span><span class="legend-dot" style="background:#dc2626;"></span>Remaining Total Debt</span>
+            <span><span class="legend-dot" style="background:#0f766e;"></span>Projected Cash & Savings</span>
+          </div>
+          <svg id="simChartSvg" viewBox="0 0 760 260" style="width:100%; height:auto; display:block;" role="img" aria-label="Debt vs Savings Projection Chart"></svg>
+        </div>
+
+        <div class="milestone-row" id="simMilestones"></div>
+
+        <details class="sim-details">
+          <summary>
+            <span>📋 View Month-by-Month Projection Table</span>
+            <span style="font-size:12px; color:var(--text-light);">Click to expand</span>
+          </summary>
+          <div class="table-wrap" style="padding: 0 10px 10px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Month</th>
+                  <th class="text-right">Income</th>
+                  <th class="text-right">Bills & Living</th>
+                  <th class="text-right">Debt Payment</th>
+                  <th class="text-right">Ending Debt</th>
+                  <th class="text-right">Ending Savings</th>
+                </tr>
+              </thead>
+              <tbody id="simTableBody"></tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <!-- Debt Payment Modal -->
+  <div class="modal-backdrop" id="payModal">
+    <div class="modal">
+      <h3 id="payModalTitle">Log Payment</h3>
+      <div class="field">
+        <label for="payAmount">Amount Paid (THB)</label>
+        <input type="number" id="payAmount" step="50" />
+      </div>
+      <div class="field">
+        <label for="payAccount">Deduct from Account (Optional)</label>
+        <select id="payAccount"></select>
+      </div>
+      <div class="field">
+        <label for="payDate">Date</label>
+        <input type="date" id="payDate" />
+      </div>
+      <div class="field">
+        <label for="payNote">Note (Optional)</label>
+        <input type="text" id="payNote" placeholder="e.g., Minimum payment / Extra payoff" />
+      </div>
+      <div class="modal-actions">
+        <button type="button" onclick="closePayModal()">Cancel</button>
+        <button type="button" class="btn-primary" onclick="confirmDebtPayment()">Save Payment</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="syncModal">
+    <div class="modal">
+      <h3>Sync with Google Sheet</h3>
+      <div class="field"><label for="syncUrl">Web app URL</label><input type="text" id="syncUrl" placeholder="https://script.google.com/macros/s/.../exec" /></div>
+      <div class="field"><label for="syncPass">Passphrase</label><input type="password" id="syncPass" /></div>
+      <p class="line-note" id="syncStatus"></p>
+      <div id="syncChoice" style="display:none; margin-top:10px;">
+        <p class="line-note">The Sheet and this device hold different data. Which one do you want to keep?</p>
+        <div class="modal-actions" style="flex-wrap:wrap;">
+          <button type="button" class="btn-primary" onclick="useSheet()">Use the Sheet's data</button>
+          <button type="button" class="btn-danger" onclick="confirmClick(this, useDevice)">Use this device's data</button>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" onclick="closeSync()">Close</button>
+        <button type="button" class="btn-danger" onclick="confirmClick(this, disconnectSync)">Disconnect</button>
+        <button type="button" class="btn-primary" onclick="connectSync()">Connect / Sync now</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    /* ============================================================
+       SAFE STORAGE WRAPPER (Never throws on file://)
+       ============================================================ */
+    var STORAGE_KEY = "thb_finance_tracker_v2";
+
+    function safeGetItem(key) {
+      try { return window.localStorage ? window.localStorage.getItem(key) : null; }
+      catch (e) { return null; }
+    }
+
+    function safeSetItem(key, val) {
+      try { if (window.localStorage) window.localStorage.setItem(key, val); }
+      catch (e) { /* ignore storage errors on restricted file:// */ }
+    }
+
+    /* ============================================================
+       BULLETPROOF TAB SWITCHING (Inline onclick + listeners)
+       ============================================================ */
+    function switchTab(tabId, btnEl) {
+      try {
+        var panels = document.querySelectorAll(".tab-panel");
+        for (var i = 0; i < panels.length; i++) {
+          panels[i].classList.remove("active");
+          panels[i].style.display = "none";
+        }
+        var target = document.getElementById("tab-" + tabId);
+        if (target) {
+          target.classList.add("active");
+          target.style.display = "block";
+        }
+        var btns = document.querySelectorAll(".tab-btn");
+        for (var j = 0; j < btns.length; j++) {
+          btns[j].classList.remove("active");
+          if (btns[j].getAttribute("data-tab") === tabId) {
+            btns[j].classList.add("active");
+          }
+        }
+        if (btnEl) {
+          btnEl.classList.add("active");
+        }
+      } catch (err) {
+        console.error("Tab switch error:", err);
+      }
+    }
+
+    /* ============================================================
+       HELPERS
+       ============================================================ */
+    function todayISO() {
+      var d = new Date();
+      return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    }
+
+    function fmtTHB(n, showSign) {
+      var num = Number(n) || 0;
+      var isWhole = Math.abs(num - Math.round(num)) < 0.005;
+      var str = Math.abs(num).toLocaleString("en-US", {
+        minimumFractionDigits: isWhole ? 0 : 2,
+        maximumFractionDigits: isWhole ? 0 : 2
+      });
+      if (num < 0) return "−฿" + str;
+      if (showSign && num > 0) return "+฿" + str;
+      return "฿" + str;
+    }
+
+    function esc(str) {
+      return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function toast(msg) {
+      var el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(function () { el.classList.remove("show"); }, 2600);
+    }
+
+    /* ============================================================
+       DEFAULT DATA (blank: enter your figures in the page)
+       ============================================================ */
+    function getDefaultState() {
+      var accounts = [{ id: "cash", name: "Cash", role: "Physical cash", type: "cash", balance: "" }];
+      ["BBL", "KBANK", "KTB", "Make", "MyMo", "Clicx", "Paotung"].forEach(function (n) {
+        accounts.push({ id: n.toLowerCase(), name: n, role: "Account", type: "bank", balance: "" });
+      });
+      function x(label, amount, note) { return { label: label, amount: amount, note: note || "" }; }
+      return {
+        accounts: accounts,
+        income: { baseSalary: 0, phoneAllow: 0, cola: 0, pvdRate: 0.15, sso: 0, tax: 0 },
+        fixedExpenses: [x("Rent", 0), x("Fixed item 2", 0), x("Fixed item 3", 0), x("Fixed item 4", 0), x("Fixed item 5", 0), x("Fixed item 6", 0), x("Fixed item 7", 0)],
+        variableExpenses: [x("Daily Food", 0), x("Shopping", 0), x("Hangouts / Social", 0), x("Other spending 1", 0), x("Other spending 2", 0), x("Other spending 3", 0)],
+        debts: [1, 2, 3, 4].map(function (n) { return { id: "debt" + n, name: "Debt " + n, balance: 0, original: 0, min: 0, apr: 0, due: "", note: "" }; }),
+        debtHistory: [], transactions: [], fundTx: [], pvdLog: [], dueChecks: {}, strategy: "snowball",
+        investments: { pvdYtdEmp: 0, pvdYtdCo: 0, pvdPrior: 0, fundsAmount: 0, fundsActive: false }
+      };
+    }
+
+        function loadState() {
+      var raw = safeGetItem(STORAGE_KEY);
+      if (!raw) return getDefaultState();
+      try {
+        var parsed = JSON.parse(raw);
+        var def = getDefaultState();
+        return migrate(Object.assign(def, parsed));
+      } catch (e) {
+        // keep the unreadable copy: the next save would otherwise overwrite it
+        safeSetItem(STORAGE_KEY + "_unreadable", raw);
+        return getDefaultState();
+      }
+    }
+
+    // keep balances and history saved by the earlier version (Bank 1 to Bank 6)
+    function migrate(st) {
+      var inv = st.investments;
+      if (inv.pvdYtdEmp === undefined) { inv.pvdYtdEmp = inv.pvdYtd || 0; inv.pvdYtdCo = 0; delete inv.pvdYtd; }
+      if (!st.accounts.some(function (a) { return a.id === "bank1"; })) return st;
+      var fresh = getDefaultState().accounts, map = {}, used = {};
+      st.accounts.forEach(function (old) {
+        if (old.id === "cash") { fresh[0].balance = old.balance; return; }
+        var hit = fresh.filter(function (f) { return !used[f.id] && f.name.toLowerCase() === String(old.name).toLowerCase(); })[0] ||
+          fresh.filter(function (f) { return f.type === "bank" && !used[f.id]; })[0];
+        if (!hit) return;
+        used[hit.id] = true; hit.balance = old.balance; map[old.id] = hit.id;
+      });
+      st.accounts = fresh;
+      st.transactions.forEach(function (t) { t.fromId = map[t.fromId] || t.fromId; if (t.toId) t.toId = map[t.toId] || t.toId; });
+      return st;
+    }
+
+    var state = loadState();
+    var activePayDebtId = null;
+
+    function saveState() {
+      safeSetItem(STORAGE_KEY, JSON.stringify(state));
+      if (sync.url) {
+        sync.dirty = true; sync.edits++; saveSync();
+        clearTimeout(sync.timer); sync.timer = setTimeout(pushSync, 1200);
+      }
+    }
+
+    /* ============================================================
+       SYNC WITH GOOGLE SHEET
+       ============================================================ */
+    var SYNC_KEY = "thb_finance_sync";
+    var sync = (function () {
+      var c = {};
+      try { c = JSON.parse(safeGetItem(SYNC_KEY)) || {}; } catch (e) {}
+      return { url: c.url || "", pass: c.pass || "", version: c.version || 0, dirty: !!c.dirty, linked: !!c.linked, edits: 0, busy: false, remote: null, timer: null };
+    })();
+
+    function saveSync() {
+      safeSetItem(SYNC_KEY, JSON.stringify({ url: sync.url, pass: sync.pass, version: sync.version, dirty: sync.dirty, linked: sync.linked }));
+    }
+    function syncShow(label, message) {
+      document.getElementById("syncBtn").textContent = "☁ Sync: " + label;
+      document.getElementById("syncStatus").textContent = message || "";
+    }
+    function syncCall(body) {
+      body.pass = sync.pass;
+      // plain-text body: Apps Script web apps cannot answer a CORS preflight
+      return fetch(sync.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) })
+        .then(function (r) { return r.json(); })
+        .then(function (res) { if (res.error) throw new Error(res.error); return res; });
+    }
+    function syncFail(err) {
+      sync.busy = false;
+      syncShow("error", "Not synced: " + err.message + ". Your entries stay on this device.");
+      toast("Sync failed. Entries are on this device only.");
+    }
+    function sameData(data) {
+      var a = Object.assign({}, data), b = Object.assign({}, state);
+      return JSON.stringify(a) === JSON.stringify(b);
+    }
+    function synced(version) {
+      sync.version = version; sync.linked = true; sync.dirty = false; sync.remote = null; saveSync();
+      document.getElementById("syncChoice").style.display = "none";
+      syncShow("on", "Synced at " + new Date().toLocaleTimeString() + ".");
+    }
+    function askWhich(remote) {
+      sync.remote = remote;
+      syncShow("choose", "");
+      document.getElementById("syncChoice").style.display = "block";
+      document.getElementById("syncModal").classList.add("open");
+    }
+    function applyRemote(remote) {
+      state = migrate(Object.assign(getDefaultState(), remote.data));
+      safeSetItem(STORAGE_KEY, JSON.stringify(state));
+      simTouched = false; renderAll();
+      synced(remote.version);
+    }
+    function pullSync() {
+      if (!sync.url || sync.busy || sync.remote) return;
+      sync.busy = true; syncShow("…", "Checking the Sheet…");
+      syncCall({ action: "load" }).then(function (res) {
+        sync.busy = false;
+        if (!res.data) { sync.version = res.version; sync.linked = true; sync.dirty = true; saveSync(); pushSync(); }
+        else if (sameData(res.data)) synced(res.version);
+        else if (!sync.linked) askWhich(res);
+        else if (res.version === sync.version) { sync.dirty = true; pushSync(); }
+        else if (!sync.dirty) { applyRemote(res); toast("Loaded newer data from the Sheet"); }
+        else askWhich(res);
+      }).catch(syncFail);
+    }
+    function pushSync() {
+      if (!sync.url || !sync.linked || sync.busy || sync.remote || !sync.dirty) return;
+      sync.busy = true; syncShow("…", "Saving…");
+      var sent = sync.edits;
+      syncCall({ action: "save", baseVersion: sync.version, data: state }).then(function (res) {
+        sync.busy = false;
+        if (res.conflict) {
+          if (res.data && sameData(res.data)) synced(res.version);
+          else askWhich(res);
+          return;
+        }
+        if (sync.edits !== sent) { sync.version = res.version; saveSync(); pushSync(); }
+        else synced(res.version);
+      }).catch(syncFail);
+    }
+    function useSheet() {
+      var remote = sync.remote;
+      if (!remote) return;
+      syncCall({ action: "archive", data: state })   // keep a copy of what this device had
+        .then(function () { applyRemote(remote); toast("Using the Sheet's data"); }).catch(syncFail);
+    }
+    function useDevice() {
+      if (!sync.remote) return;
+      sync.version = sync.remote.version; sync.remote = null; sync.linked = true; sync.dirty = true; saveSync();
+      document.getElementById("syncChoice").style.display = "none";
+      pushSync();
+    }
+    function openSync() {
+      document.getElementById("syncUrl").value = sync.url;
+      document.getElementById("syncPass").value = sync.pass;
+      document.getElementById("syncModal").classList.add("open");
+    }
+    function closeSync() { document.getElementById("syncModal").classList.remove("open"); }
+    function connectSync() {
+      var url = document.getElementById("syncUrl").value.trim(), pass = document.getElementById("syncPass").value;
+      if (!/^https:\/\//.test(url) || pass.length < 12) { syncShow("off", "Enter the web app URL and a passphrase of 12+ characters."); return; }
+      if (url !== sync.url) { sync.linked = false; sync.version = 0; }
+      sync.url = url; sync.pass = pass; sync.remote = null; sync.busy = false; saveSync();
+      pullSync();
+    }
+    function disconnectSync() {
+      sync.url = ""; sync.pass = ""; sync.version = 0; sync.linked = false; sync.dirty = false; sync.remote = null; saveSync();
+      document.getElementById("syncChoice").style.display = "none";
+      syncShow("off", "Disconnected. Entries stay on this device.");
+    }
+
+    function getAccount(id) {
+      for (var i = 0; i < state.accounts.length; i++) {
+        if (state.accounts[i].id === id) return state.accounts[i];
+      }
+      return null;
+    }
+
+    function numVal(v) {
+      var n = parseFloat(v);
+      return isNaN(n) ? 0 : n;
+    }
+
+    function round2(n) { return Math.round(n * 100) / 100; }   // no 0.30000000000000004
+
+    /* ============================================================
+       CALCULATIONS
+       ============================================================ */
+    function calcTotals() {
+      var gross = numVal(state.income.baseSalary) + numVal(state.income.phoneAllow) + numVal(state.income.cola);
+      var pvd = Math.round(numVal(state.income.baseSalary) * state.income.pvdRate);
+      var deductions = pvd + numVal(state.income.sso) + numVal(state.income.tax);
+      var netPay = gross - deductions;
+
+      var fixedTotal = 0;
+      for (var i = 0; i < state.fixedExpenses.length; i++) fixedTotal += numVal(state.fixedExpenses[i].amount);
+      var varTotal = 0;
+      for (var j = 0; j < state.variableExpenses.length; j++) varTotal += numVal(state.variableExpenses[j].amount);
+
+      var totalDebt = 0, debtMins = 0;
+      for (var k = 0; k < state.debts.length; k++) {
+        var bal = Math.max(0, numVal(state.debts[k].balance));
+        totalDebt += bal;
+        if (bal > 0) debtMins += numVal(state.debts[k].min);
+      }
+
+      var cashTotal = 0, bankTotal = 0;
+      for (var m = 0; m < state.accounts.length; m++) {
+        var b = numVal(state.accounts[m].balance);
+        if (state.accounts[m].type === "cash") cashTotal += b;
+        else bankTotal += b;
+      }
+
+      var fundsMonthly = state.investments.fundsActive ? numVal(state.investments.fundsAmount) : 0;
+      var surplus = netPay - fixedTotal - varTotal - debtMins - fundsMonthly;
+
+      return {
+        gross: gross, pvd: pvd, deductions: deductions, netPay: netPay, 
+        fixedTotal: fixedTotal, varTotal: varTotal, totalDebt: totalDebt, debtMins: debtMins,
+        cashTotal: cashTotal, bankTotal: bankTotal, liquidTotal: cashTotal + bankTotal,
+        fundsMonthly: fundsMonthly, surplus: surplus
+      };
+    }
+
+    /* ============================================================
+       RENDER FUNCTIONS
+       ============================================================ */
+    function renderSummary() {
+      var t = calcTotals();
+      document.getElementById("sumNetPay").textContent = fmtTHB(t.netPay);
+      document.getElementById("sumTotalDebt").textContent = fmtTHB(t.totalDebt);
+      document.getElementById("sumDebtMinsSub").textContent = "Monthly mins: " + fmtTHB(t.debtMins);
+      document.getElementById("sumLiquid").textContent = fmtTHB(t.liquidTotal);
+      document.getElementById("sumLiquidSub").textContent = "Cash: " + fmtTHB(t.cashTotal) + " • Banks: " + fmtTHB(t.bankTotal);
+
+      var surEl = document.getElementById("sumSurplus");
+      surEl.textContent = fmtTHB(t.surplus, true);
+      surEl.className = "stat-value " + (t.surplus >= 0 ? "text-success" : "text-danger");
+      document.getElementById("sumSurplusSub").textContent = t.surplus >= 0 ? "After fixed, variable & debt" : "Deficit — trim variable spend";
+    }
+
+    function populateAccountSelects() {
+      var ids = ["txFromAccount", "txToAccount", "payAccount"];
+      for (var i = 0; i < ids.length; i++) {
+        var el = document.getElementById(ids[i]);
+        if (!el) continue;
+        var prev = el.value;
+        el.innerHTML = ids[i] === "payAccount" ? '<option value="">Do not deduct from account</option>' : "";
+        for (var j = 0; j < state.accounts.length; j++) {
+          var a = state.accounts[j];
+          var opt = document.createElement("option");
+          opt.value = a.id;
+          opt.textContent = a.name + " (" + fmtTHB(numVal(a.balance)) + ")";
+          el.appendChild(opt);
+        }
+        if (prev) el.value = prev;
+        if (ids[i] === "txToAccount" && !el.value && el.options.length > 1) el.selectedIndex = 1;
+      }
+    }
+
+    function afterText(tx) {
+      if (tx.afterFrom == null) return "—";
+      var a = getAccount(tx.fromId), b = tx.toId ? getAccount(tx.toId) : null;
+      return esc(a ? a.name : "") + ": " + fmtTHB(tx.afterFrom) + (b && tx.afterTo != null ? "<br>" + esc(b.name) + ": " + fmtTHB(tx.afterTo) : "");
+    }
+
+    function renderCashTab() {
+      var t = calcTotals();
+      document.getElementById("heroTotalLiquid").textContent = fmtTHB(t.liquidTotal);
+      document.getElementById("heroCashOnly").textContent = fmtTHB(t.cashTotal);
+      document.getElementById("heroBanksOnly").textContent = fmtTHB(t.bankTotal);
+
+      var grid = document.getElementById("accountsGrid");
+      grid.innerHTML = "";
+      for (var i = 0; i < state.accounts.length; i++) {
+        var a = state.accounts[i];
+        var card = document.createElement("div");
+        card.className = "account-card" + (a.type === "cash" ? " cash-card" : "");
+        var displayVal = (a.balance === "" || a.balance === null || a.balance === undefined) ? "" : a.balance;
+        card.innerHTML =
+          '<div class="account-top">' +
+            '<div><input type="text" class="account-name" style="width:100%" value="' + esc(a.name) + '" onchange="renameAccount(\'' + a.id + '\', this.value)" /><div class="account-role">' + esc(a.role) + '</div></div>' +
+            '<span class="badge ' + (a.type === "cash" ? "badge-green" : "badge-blue") + '">' + (a.type === "cash" ? "Cash" : "Bank") + '</span>' +
+          '</div>' +
+          '<input type="number" class="account-input" placeholder="Enter ฿ balance" value="' + esc(displayVal) + '" onchange="updateAccountBalance(\'' + a.id + '\', this.value)" />';
+        grid.appendChild(card);
+      }
+
+      document.getElementById("balanceStrip").innerHTML = state.accounts.map(function (a) {
+        return '<span class="badge ' + (numVal(a.balance) < 0 ? "badge-red" : "badge-slate") + '">' + esc(a.name) + ": " + fmtTHB(a.balance) + "</span>";
+      }).join("");
+
+      var txDate = document.getElementById("txDate");
+      if (txDate && !txDate.value) txDate.value = todayISO();
+
+      var tbody = document.getElementById("txHistoryBody");
+      tbody.innerHTML = "";
+      if (state.transactions.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--text-light); padding:16px;">No entries logged yet. Add an expense, income, or transfer above.</td></tr>';
+        return;
+      }
+      for (var r = state.transactions.length - 1; r >= 0; r--) {
+        var tx = state.transactions[r];
+        var fromAcc = getAccount(tx.fromId);
+        var toAcc = tx.toId ? getAccount(tx.toId) : null;
+        var accText = tx.type === "transfer"
+          ? esc(fromAcc ? fromAcc.name : "") + " → " + esc(toAcc ? toAcc.name : "")
+          : esc(fromAcc ? fromAcc.name : "");
+        var badgeCls = tx.type === "income" ? "badge-green" : (tx.type === "transfer" ? "badge-blue" : "badge-red");
+        var amtCls = tx.type === "income" ? "text-success" : (tx.type === "expense" ? "text-danger" : "");
+        var amtStr = tx.type === "income" ? "+" + fmtTHB(tx.amount) : (tx.type === "expense" ? "−" + fmtTHB(tx.amount) : fmtTHB(tx.amount));
+
+        var tr = document.createElement("tr");
+        tr.innerHTML =
+          '<td>' + esc(tx.date) + '</td>' +
+          '<td><span class="badge ' + badgeCls + '">' + esc(tx.type) + '</span></td>' +
+          '<td>' + esc(tx.category || "—") + '</td>' +
+          '<td>' + accText + '</td>' +
+          '<td>' + esc(tx.note || "—") + '</td>' +
+          '<td class="text-right ' + amtCls + '"><strong>' + amtStr + '</strong></td>' +
+          '<td class="text-right">' + afterText(tx) + '</td>' +
+          '<td class="text-right"><button type="button" class="btn-sm btn-danger" onclick="undoTransaction(' + r + ')">Undo</button></td>';
+        tbody.appendChild(tr);
+      }
+    }
+
+    function renderIncomeTab() {
+      var t = calcTotals();
+      setVal("inBaseSalary", state.income.baseSalary);
+      setVal("inPhoneAllow", state.income.phoneAllow);
+      setVal("inCola", state.income.cola);
+      document.getElementById("cfGrossTotal").textContent = fmtTHB(t.gross);
+      document.getElementById("cfPvdDisplay").textContent = "−" + fmtTHB(t.pvd);
+      setVal("inSso", state.income.sso);
+      setVal("inTax", state.income.tax);
+      document.getElementById("cfNetTotal").textContent = fmtTHB(t.netPay);
+      document.getElementById("cfNetBadge").textContent = "Net " + fmtTHB(t.netPay);
+
+      document.getElementById("cfSumIncome").textContent = fmtTHB(t.netPay);
+      document.getElementById("cfSumFixed").textContent = "−" + fmtTHB(t.fixedTotal);
+      document.getElementById("cfSumVar").textContent = "−" + fmtTHB(t.varTotal);
+      document.getElementById("cfSumDebt").textContent = "−" + fmtTHB(t.debtMins);
+      document.getElementById("cfSumFunds").textContent = state.investments.fundsActive ? "−" + fmtTHB(t.fundsMonthly) : "฿0 (Paused)";
+      var sEl = document.getElementById("cfSumSurplus");
+      sEl.textContent = fmtTHB(t.surplus, true);
+      sEl.className = t.surplus >= 0 ? "text-success" : "text-danger";
+      var badge = document.getElementById("cfBadge");
+      badge.textContent = t.surplus >= 0 ? "Surplus" : "Deficit";
+      badge.className = "badge " + (t.surplus >= 0 ? "badge-green" : "badge-red");
+
+      renderExpenseGroup("fixedList", state.fixedExpenses, "fixed", "fixedTotalDisplay", t.fixedTotal);
+      renderExpenseGroup("variableList", state.variableExpenses, "variable", "variableTotalDisplay", t.varTotal);
+    }
+
+    function renderExpenseGroup(containerId, list, groupName, totalId, totalVal) {
+      var wrap = document.getElementById(containerId);
+      wrap.innerHTML = "";
+      for (var i = 0; i < list.length; i++) {
+        var row = document.createElement("div");
+        row.className = "line-row";
+        row.innerHTML =
+          '<div class="line-info"><input type="text" style="width:100%" value="' + esc(list[i].label) + '" onchange="renameExpense(\'' + groupName + '\',' + i + ',this.value)" /></div>' +
+          '<input type="number" class="num" step="50" value="' + list[i].amount + '" onchange="updateExpense(\'' + groupName + '\',' + i + ',this.value)" />';
+        wrap.appendChild(row);
+      }
+      document.getElementById(totalId).textContent = fmtTHB(totalVal);
+    }
+
+    function renderDebtsTab() {
+      document.getElementById("stratSnowball").classList.toggle("active", state.strategy === "snowball");
+      document.getElementById("stratAvalanche").classList.toggle("active", state.strategy === "avalanche");
+
+      var active = state.debts.filter(function (d) { return numVal(d.balance) > 0; });
+      var focus = null;
+      if (active.length > 0) {
+        focus = active.slice().sort(function (a, b) {
+          return state.strategy === "avalanche"
+            ? (numVal(b.apr) - numVal(a.apr)) || (numVal(a.balance) - numVal(b.balance))
+            : numVal(a.balance) - numVal(b.balance);
+        })[0];
+      }
+      var noteEl = document.getElementById("strategyNote");
+      if (focus) {
+        noteEl.innerHTML = state.strategy === "avalanche"
+          ? '<strong>Avalanche Focus:</strong> Attack <strong>' + esc(focus.name) + '</strong> (' + focus.apr + '% APR) first to minimize total interest.'
+          : '<strong>Snowball Focus:</strong> Clear <strong>' + esc(focus.name) + '</strong> (' + fmtTHB(focus.balance) + ' left) first for the fastest win.';
+      } else if (!state.debts.some(function (d) { return numVal(d.original) > 0; })) {
+        noteEl.innerHTML = 'Enter your debt balances below.';
+      } else {
+        noteEl.innerHTML = '🎉 <strong>All debts cleared!</strong> Redirect your monthly minimums into savings and investments.';
+      }
+
+      var wrap = document.getElementById("debtsList");
+      wrap.innerHTML = "";
+      for (var i = 0; i < state.debts.length; i++) {
+        var d = state.debts[i];
+        var orig = Math.max(numVal(d.original), numVal(d.balance), 1);
+        var paid = Math.max(0, orig - numVal(d.balance));
+        var pct = Math.min(100, Math.round((paid / orig) * 100));
+        var isFocus = focus && focus.id === d.id;
+
+        var card = document.createElement("div");
+        card.className = "debt-card" + (isFocus ? " focus" : "");
+        card.innerHTML =
+          '<div class="debt-top">' +
+            '<div>' +
+              '<div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">' +
+                '<strong style="font-size:15px;">' + esc(d.name) + '</strong>' +
+                (isFocus ? '<span class="badge badge-teal">★ Next Focus</span>' : '') +
+                (numVal(d.balance) <= 0 && numVal(d.original) > 0 ? '<span class="badge badge-green">Paid Off</span>' : '') +
+              '</div>' +
+              '<div class="line-note">' + esc(d.note) + '</div>' +
+            '</div>' +
+            '<div style="display:flex; align-items:center; gap:8px;">' +
+              '<span class="line-note">Balance:</span>' +
+              '<input type="number" class="num" value="' + d.balance + '" onchange="updateDebtBalance(\'' + d.id + '\', this.value)" />' +
+            '</div>' +
+          '</div>' +
+          '<div class="progress-track"><div class="progress-fill ' + (d.apr >= 15 ? "danger" : "amber") + '" style="width:' + (numVal(d.balance) > 0 ? 100 - pct : 0) + '%"></div></div>' +
+          '<div style="font-size:12.5px; font-weight:700;">Remaining: ' + fmtTHB(Math.max(0, numVal(d.balance))) + ' of ' + fmtTHB(numVal(d.original)) + ' (' + (numVal(d.balance) > 0 ? 100 - pct : 0) + '%)</div>' +
+          '<div class="debt-meta">' +
+            '<label>Name <input type="text" value="' + esc(d.name) + '" onchange="setDebt(\'' + d.id + '\', \'name\', this.value)" /></label>' +
+            '<label>🏁 Original ฿ <input type="number" class="num" value="' + d.original + '" onchange="setDebt(\'' + d.id + '\', \'original\', this.value)" /></label>' +
+            '<label>📅 Due day <input type="number" class="num" min="1" max="31" value="' + (parseInt(d.due, 10) || "") + '" onchange="setDebt(\'' + d.id + '\', \'due\', this.value)" /></label>' +
+            '<label>💸 Min/mo <input type="number" class="num" value="' + d.min + '" onchange="setDebt(\'' + d.id + '\', \'min\', this.value)" /></label>' +
+            '<label>📊 APR % <input type="number" class="num" value="' + d.apr + '" onchange="setDebt(\'' + d.id + '\', \'apr\', this.value)" /></label>' +
+          '</div>' +
+          '<div style="margin-top:10px;">' +
+            '<button type="button" class="btn-primary btn-sm" onclick="openPayModal(\'' + d.id + '\')" ' + (numVal(d.balance) <= 0 ? "disabled" : "") + '>+ Log Payment</button>' +
+          '</div>';
+        wrap.appendChild(card);
+      }
+
+      var hb = document.getElementById("debtHistoryBody");
+      hb.innerHTML = "";
+      if (state.debtHistory.length === 0) {
+        hb.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--text-light); padding:14px;">No debt payments logged yet.</td></tr>';
+      } else {
+        for (var r = state.debtHistory.length - 1; r >= 0; r--) {
+          var h = state.debtHistory[r];
+          var tr = document.createElement("tr");
+          tr.innerHTML =
+            '<td>' + esc(h.date) + '</td>' +
+            '<td><strong>' + esc(h.debtName) + '</strong></td>' +
+            '<td>' + esc(h.note || "—") + '</td>' +
+            '<td class="text-right text-success"><strong>' + fmtTHB(h.amount) + '</strong></td>';
+          hb.appendChild(tr);
+        }
+      }
+    }
+
+    function renderInvestmentsTab() {
+      setVal("inPvdPrior", state.investments.pvdPrior);
+      document.getElementById("pvdGrandTotal").textContent = fmtTHB(pvdTotal());
+      renderFunds();
+      setVal("inPvdEmp", state.investments.pvdYtdEmp);
+      setVal("inPvdCo", state.investments.pvdYtdCo);
+      document.getElementById("pvdYtdTotal").textContent = fmtTHB(numVal(state.investments.pvdYtdEmp) + numVal(state.investments.pvdYtdCo));
+
+      setVal("inFundsAmt", state.investments.fundsAmount);
+      document.getElementById("btnFundsPaused").classList.toggle("active", !state.investments.fundsActive);
+      document.getElementById("btnFundsActive").classList.toggle("active", state.investments.fundsActive);
+      var fb = document.getElementById("fundsBadge");
+      fb.textContent = state.investments.fundsActive ? "Active" : "Paused";
+      fb.className = "badge " + (state.investments.fundsActive ? "badge-green" : "badge-amber");
+
+    }
+
+    // position in the 28th-to-27th cycle; debts with no due day go last
+    function cyclePos(d) {
+      var day = parseInt(d.due, 10);
+      return !day ? 99 : (day >= 28 ? day - 28 : day + 4);
+    }
+
+    function renderDueDatesTab() {
+      var t = calcTotals();
+      var items = [{ id: "d_sal", day: "28th", title: "Salary (Payday)", sub: "Start of cycle", amt: t.netPay, type: "income" }];
+      state.fixedExpenses.forEach(function (f, i) {
+        if (numVal(f.amount) > 0) items.push({ id: "d_fix" + i, day: "28th–1st", title: f.label, sub: "Fixed / sinking", amt: -numVal(f.amount), type: "fixed" });
+      });
+      state.debts.slice().sort(function (p, q) { return cyclePos(p) - cyclePos(q); }).forEach(function (d) {
+        if (numVal(d.balance) > 0) items.push({ id: "d_" + d.id, day: d.due || "No date", title: d.name, sub: "Minimum payment", amt: -Math.min(numVal(d.min), numVal(d.balance)), type: "debt" });
+      });
+
+      var checkable = items.filter(function (x) { return x.type !== "income"; });
+      var paidCount = checkable.filter(function (x) { return !!state.dueChecks[x.id]; }).length;
+      document.getElementById("dueProgressBadge").textContent = paidCount + " / " + checkable.length + " Paid";
+
+      var wrap = document.getElementById("dueTimelineList");
+      wrap.innerHTML = "";
+      for (var i = 0; i < items.length; i++) {
+        var it = items[i];
+        var isInc = it.type === "income";
+        var isPaid = !!state.dueChecks[it.id];
+        var div = document.createElement("div");
+        div.className = "timeline-item" + (isInc ? " income" : "") + (isPaid ? " paid" : "");
+        div.innerHTML =
+          (isInc
+            ? '<div style="width:20px; text-align:center; font-size:16px;">💰</div>'
+            : '<input type="checkbox" class="tl-check" ' + (isPaid ? "checked" : "") + ' onchange="toggleDueCheck(\'' + it.id + '\', this.checked)" />') +
+          '<div class="timeline-date">' + esc(it.day) + '</div>' +
+          '<div class="tl-body">' +
+            '<div class="tl-title">' + esc(it.title) + '</div>' +
+            '<div class="tl-sub">' + esc(it.sub) + '</div>' +
+          '</div>' +
+          '<div class="tl-amount ' + (isInc ? "text-success" : "") + '">' + fmtTHB(it.amt, isInc) + '</div>';
+        wrap.appendChild(div);
+      }
+    }
+
+    // Set an input's value, but never while the person is typing in it
+    function setVal(id, v) {
+      var el = document.getElementById(id);
+      if (el && el !== document.activeElement) el.value = v;
+    }
+
+    // Lists are rebuilt on every render. Wait until a mouse press has finished (so the click
+    // still lands), then put the cursor back in the field it was in.
+    var pointerDown = false, renderQueued = false;
+    function pointerDone() { pointerDown = false; if (renderQueued) setTimeout(renderNow, 0); }
+    document.addEventListener("pointerdown", function () { pointerDown = true; }, true);
+    document.addEventListener("pointerup", pointerDone, true);
+    document.addEventListener("pointercancel", pointerDone, true);
+    function renderSoon() {
+      if (!simTouched) seedSim();
+      renderSummary();
+      renderQueued = true;
+      setTimeout(function () { if (renderQueued && !pointerDown) renderNow(); }, 0);
+    }
+    function renderNow() {
+      renderQueued = false;
+      var el = document.activeElement, box = null, idx = -1;
+      ["accountsGrid", "fixedList", "variableList", "debtsList"].forEach(function (id) {
+        var c = document.getElementById(id);
+        if (c.contains(el)) { box = c; idx = Array.prototype.indexOf.call(c.querySelectorAll("input, button"), el); }
+      });
+      renderAll();
+      if (box && idx >= 0) {
+        var next = box.querySelectorAll("input, button")[idx];
+        if (next) { next.focus(); if (next.select) next.select(); }
+      }
+    }
+
+    function renderAll() {
+      try {
+        if (!simTouched) seedSim();
+        renderSummary();
+        populateAccountSelects();
+        renderCashTab();
+        renderIncomeTab();
+        renderDebtsTab();
+        renderInvestmentsTab();
+        renderDueDatesTab();
+        renderForecastTab();
+      } catch (e) {
+        console.error("Render error:", e);
+      }
+    }
+
+    /* ============================================================
+       TAB 6: FORECAST & SIMULATOR LOGIC (Safe Sandbox)
+       ============================================================ */
+    var simTouched = false;   // false: sliders follow the saved tabs
+    var simState = { income: 0, lump: 0, shopping: 0, social: 0, food: 0, rent: 0, invest: 0, horizon: 24 };
+
+    function getMonthLabel(offset) {
+      var names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      var now = new Date();
+      var d = new Date(now.getFullYear(), now.getMonth() + 1 + offset, 1);   // starts next month
+      return names[d.getMonth()] + " " + d.getFullYear();
+    }
+
+    function sumAmounts(list) {
+      return list.reduce(function (n, e) { return n + numVal(e.amount); }, 0);
+    }
+
+    function simulatePath(cfg, minOnly) {
+      var debts = state.debts.map(function (d) {
+        return { id: d.id, apr: numVal(d.apr) / 100, bal: Math.max(0, numVal(d.balance)), min: numVal(d.min) };
+      });
+      var order = debts.slice().sort(function (p, q) {
+        return state.strategy === "avalanche" ? (q.apr - p.apr) || (p.bal - q.bal) : p.bal - q.bal;
+      });
+      var remLump = minOnly ? 0 : cfg.lump;
+      order.forEach(function (d) { var pay = Math.min(d.bal, remLump); d.bal -= pay; remLump -= pay; });
+
+      var baseFixedOther = sumAmounts(state.fixedExpenses.slice(1));
+      var baseVarOther = sumAmounts(state.variableExpenses.slice(3));
+      var livingCost = cfg.rent + cfg.food + cfg.shopping + cfg.social + baseFixedOther + baseVarOther;
+      var t = calcTotals();
+      var savings = t.liquidTotal + remLump;   // lump sum left after clearing debts
+      var totalInterest = 0;
+      var milestones = {};
+      var ccFreeMonth = null;
+      var rows = [];
+
+      for (var m = 1; m <= cfg.horizon; m++) {
+        var interestThisMonth = 0;
+        for (var a = 0; a < debts.length; a++) {
+          if (debts[a].bal > 0) {
+            var mi = debts[a].bal * (debts[a].apr / 12);
+            debts[a].bal += mi;
+            interestThisMonth += mi;
+          }
+        }
+        totalInterest += interestThisMonth;
+
+        var availForDebtAndSave = cfg.income - livingCost - cfg.invest;   // negative = shortfall, taken from savings
+        var paidThisMonth = 0;
+
+        for (var b = 0; b < debts.length; b++) {
+          if (debts[b].bal > 0) {
+            var req = Math.min(debts[b].bal, debts[b].min);
+            if (debts[b].apr >= 0.15) {   // card-style minimum: at least 8% of balance
+              req = Math.min(debts[b].bal, Math.max(req, debts[b].bal * 0.08));
+            }
+            var p = req;
+            debts[b].bal = Math.max(0, debts[b].bal - p);
+            paidThisMonth += p;
+            availForDebtAndSave -= p;
+          }
+        }
+
+        if (!minOnly && availForDebtAndSave > 0) {
+          order.forEach(function (d) {
+            var extra = Math.max(0, Math.min(d.bal, availForDebtAndSave));
+            d.bal -= extra; paidThisMonth += extra; availForDebtAndSave -= extra;
+          });
+        }
+
+        savings += cfg.invest + availForDebtAndSave;
+
+        var totalDebtEnd = 0;
+        var ccDebtEnd = 0;
+        for (var f = 0; f < debts.length; f++) {
+          totalDebtEnd += debts[f].bal;
+          ccDebtEnd += debts[f].bal;
+          if (debts[f].bal <= 0.01 && !milestones[debts[f].id]) {
+            milestones[debts[f].id] = getMonthLabel(m - 1);
+          }
+        }
+        if (ccDebtEnd <= 0.01 && ccFreeMonth === null) {
+          ccFreeMonth = { month: m, label: getMonthLabel(m - 1) };
+        }
+
+        rows.push({
+          month: m,
+          label: getMonthLabel(m - 1),
+          income: cfg.income,
+          living: livingCost,
+          paid: paidThisMonth,
+          debtEnd: totalDebtEnd,
+          savingsEnd: savings
+        });
+      }
+
+      var endPvd = pvdTotal() + (numVal(state.income.baseSalary) * 0.15 * cfg.horizon);
+      var last = rows[rows.length - 1] || { debtEnd: 0, savingsEnd: savings };
+
+      return {
+        rows: rows,
+        totalInterest: totalInterest,
+        milestones: milestones,
+        ccFreeMonth: ccFreeMonth,
+        netWorthEnd: last.savingsEnd + endPvd - last.debtEnd
+      };
+    }
+
+    function updateSimFromInputs() {
+      var h = parseInt(document.getElementById("simHorizon").value, 10) || 24;
+      simState.income = numVal(document.getElementById("simIncome").value);
+      simState.lump = numVal(document.getElementById("simLump").value);
+      simState.shopping = numVal(document.getElementById("simShopping").value);
+      simState.social = numVal(document.getElementById("simSocial").value);
+      simState.food = numVal(document.getElementById("simFood").value);
+      simState.rent = numVal(document.getElementById("simRent").value);
+      simState.invest = numVal(document.getElementById("simInvest").value);
+      simState.horizon = h;
+      simTouched = true;
+      renderForecastTab();
+    }
+
+    function syncSimSliders() {
+      // widen a slider when the real figure is above its limit, or the figure would be cut down
+      [["simIncome", "income"], ["simLump", "lump"], ["simShopping", "shopping"], ["simSocial", "social"], ["simFood", "food"], ["simRent", "rent"], ["simInvest", "invest"]].forEach(function (p) {
+        var el = document.getElementById(p[0]);
+        if (simState[p[1]] > Number(el.max)) el.max = Math.ceil(simState[p[1]] * 1.5);
+      });
+      document.getElementById("simIncome").value = simState.income;
+      document.getElementById("simLump").value = simState.lump;
+      document.getElementById("simShopping").value = simState.shopping;
+      document.getElementById("simSocial").value = simState.social;
+      document.getElementById("simFood").value = simState.food;
+      document.getElementById("simRent").value = simState.rent;
+      document.getElementById("simInvest").value = simState.invest;
+      document.getElementById("simHorizon").value = simState.horizon;
+    }
+
+    function seedSim() {
+      var t = calcTotals();
+      simState.income = Math.round(t.netPay);
+      simState.lump = 0;
+      simState.rent = numVal(state.fixedExpenses[0].amount);
+      simState.food = numVal(state.variableExpenses[0].amount);
+      simState.shopping = numVal(state.variableExpenses[1].amount);
+      simState.social = numVal(state.variableExpenses[2].amount);
+      simState.invest = state.investments.fundsActive ? numVal(state.investments.fundsAmount) : 0;
+      syncSimSliders();
+    }
+
+    function pullCurrentToSim() {
+      simTouched = false;
+      seedSim();
+      renderForecastTab();
+      toast("Sliders set from your current tabs");
+    }
+
+    function applySimPreset(preset) {
+      var horizon = simState.horizon;
+      seedSim();
+      simTouched = true;
+      simState.horizon = preset === "planA" ? 24 : horizon;
+      if (preset === "newJob") simState.income = Math.round((calcTotals().netPay + numVal(state.income.baseSalary) * 0.2 * (1 - state.income.pvdRate)));
+      syncSimSliders();
+      renderForecastTab();
+      toast("Preset applied");
+    }
+
+    function applySimToBudget() {
+      state.fixedExpenses[0].amount = simState.rent;
+      state.variableExpenses[0].amount = simState.food;
+      state.variableExpenses[1].amount = simState.shopping;
+      state.variableExpenses[2].amount = simState.social;
+      if (simState.invest > 0) state.investments.fundsAmount = simState.invest;   // keep a paused target
+      state.investments.fundsActive = simState.invest > 0;
+      saveState();
+      renderAll();
+      toast("Applied lifestyle numbers to your Income & Cash Flow tab!");
+    }
+
+    function renderForecastTab() {
+      var elInc = document.getElementById("simIncomeVal");
+      if (!elInc) return;
+      elInc.textContent = fmtTHB(simState.income);
+      document.getElementById("simLumpVal").textContent = fmtTHB(simState.lump);
+      document.getElementById("simShoppingVal").textContent = fmtTHB(simState.shopping);
+      document.getElementById("simSocialVal").textContent = fmtTHB(simState.social);
+      document.getElementById("simFoodVal").textContent = fmtTHB(simState.food);
+      document.getElementById("simRentVal").textContent = fmtTHB(simState.rent);
+      document.getElementById("simInvestVal").textContent = fmtTHB(simState.invest) + "/mo";
+      document.getElementById("simHorizonVal").textContent = simState.horizon + " months";
+
+      var baseFixedOther = sumAmounts(state.fixedExpenses.slice(1));
+      var baseVarOther = sumAmounts(state.variableExpenses.slice(3));
+      var living = simState.rent + simState.food + simState.shopping + simState.social + baseFixedOther + baseVarOther;
+      var monthlySurplus = simState.income - living - simState.invest;
+
+      var sim = simulatePath(simState, false);
+      var minSim = simulatePath(simState, true);
+      var savedInt = Math.max(0, minSim.totalInterest - sim.totalInterest);
+
+      var sEl = document.getElementById("simSumSurplus");
+      sEl.textContent = fmtTHB(monthlySurplus, true);
+      sEl.className = "stat-value " + (monthlySurplus >= 0 ? "text-success" : "text-danger");
+
+      document.getElementById("simSumFreeDate").textContent = sim.ccFreeMonth ? sim.ccFreeMonth.label : "> " + simState.horizon + " mo";
+      document.getElementById("simSumFreeMonths").textContent = sim.ccFreeMonth ? "In " + sim.ccFreeMonth.month + " months" : "Extend horizon or add surplus";
+      document.getElementById("simSumSaved").textContent = fmtTHB(Math.round(savedInt));
+      document.getElementById("simSumNetWorth").textContent = fmtTHB(Math.round(sim.netWorthEnd));
+
+      var msWrap = document.getElementById("simMilestones");
+      var defs = state.debts.filter(function (d) { return numVal(d.balance) > 0; })
+        .map(function (d) { return { id: d.id, label: d.name + " Paid Off" }; });
+      msWrap.innerHTML = "";
+      for (var mi = 0; mi < defs.length; mi++) {
+        var hit = sim.milestones[defs[mi].id];
+        var span = document.createElement("span");
+        span.className = "badge " + (hit ? "badge-green" : "badge-slate");
+        span.textContent = defs[mi].label + ": " + (hit || "Beyond " + simState.horizon + "m");
+        msWrap.appendChild(span);
+      }
+
+      var tb = document.getElementById("simTableBody");
+      tb.innerHTML = "";
+      for (var ri = 0; ri < sim.rows.length; ri++) {
+        var row = sim.rows[ri];
+        var tr = document.createElement("tr");
+        tr.innerHTML =
+          "<td><strong>" + esc(row.label) + "</strong></td>" +
+          '<td class="text-right">' + fmtTHB(Math.round(row.income)) + "</td>" +
+          '<td class="text-right">' + fmtTHB(Math.round(row.living)) + "</td>" +
+          '<td class="text-right">' + fmtTHB(Math.round(row.paid)) + "</td>" +
+          '<td class="text-right text-danger"><strong>' + fmtTHB(Math.round(row.debtEnd)) + "</strong></td>" +
+          '<td class="text-right text-primary"><strong>' + fmtTHB(Math.round(row.savingsEnd)) + "</strong></td>";
+        tb.appendChild(tr);
+      }
+
+      drawSimChart(sim.rows);
+    }
+
+    function drawSimChart(rows) {
+      var svg = document.getElementById("simChartSvg");
+      if (!svg || rows.length === 0) return;
+      var W = 760, H = 260, padL = 64, padR = 20, padT = 18, padB = 34;
+      var maxVal = 1000;
+      for (var i = 0; i < rows.length; i++) {
+        if (rows[i].debtEnd > maxVal) maxVal = rows[i].debtEnd;
+        if (rows[i].savingsEnd > maxVal) maxVal = rows[i].savingsEnd;
+      }
+      maxVal = Math.ceil(maxVal / 4000) * 4000;
+
+      function xOf(idx) {
+        if (rows.length <= 1) return padL;
+        return padL + (idx / (rows.length - 1)) * (W - padL - padR);
+      }
+      function yOf(val) {
+        var clamped = Math.max(0, val);
+        return padT + (1 - clamped / maxVal) * (H - padT - padB);
+      }
+
+      var out = "";
+      for (var g = 0; g <= 4; g++) {
+        var gv = (maxVal / 4) * g;
+        var gy = yOf(gv);
+        out += '<line x1="' + padL + '" y1="' + gy + '" x2="' + (W - padR) + '" y2="' + gy + '" stroke="#e2e8f0" stroke-dasharray="4 4" />';
+        out += '<text x="' + (padL - 8) + '" y="' + (gy + 4) + '" text-anchor="end" font-size="11" fill="#64748b">฿' + (gv >= 10000 ? Math.round(gv / 1000) + 'k' : Math.round(gv)) + '</text>';
+      }
+
+      var debtPts = [], savPts = [];
+      for (var j = 0; j < rows.length; j++) {
+        debtPts.push(xOf(j).toFixed(1) + "," + yOf(rows[j].debtEnd).toFixed(1));
+        savPts.push(xOf(j).toFixed(1) + "," + yOf(rows[j].savingsEnd).toFixed(1));
+      }
+
+      out += '<polyline fill="none" stroke="#dc2626" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="' + debtPts.join(" ") + '" />';
+      out += '<polyline fill="none" stroke="#0f766e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="' + savPts.join(" ") + '" />';
+
+      var step = Math.max(1, Math.floor(rows.length / 6));
+      for (var k = 0; k < rows.length; k += step) {
+        out += '<text x="' + xOf(k) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="11" fill="#64748b">' + esc(rows[k].label.split(" ")[0]) + '</text>';
+      }
+      svg.innerHTML = out;
+    }
+
+    /* ============================================================
+       USER ACTIONS
+       ============================================================ */
+    function updateAccountBalance(id, val) {
+      var a = getAccount(id);
+      if (!a) return;
+      a.balance = val === "" ? "" : numVal(val);
+      saveState(); renderSoon();
+      toast("Updated " + a.name);
+    }
+
+    function onTxTypeChange() {
+      var type = document.getElementById("txType").value;
+      var showTo = type === "transfer";
+      document.getElementById("txCategory").style.display = type === "expense" ? "inline-block" : "none";
+      document.getElementById("txArrow").style.display = showTo ? "inline" : "none";
+      document.getElementById("txToAccount").style.display = showTo ? "inline-block" : "none";
+    }
+
+    function addTransaction() {
+      var type = document.getElementById("txType").value;
+      var date = document.getElementById("txDate").value || todayISO();
+      var fromId = document.getElementById("txFromAccount").value;
+      var toId = type === "transfer" ? document.getElementById("txToAccount").value : "";
+      var note = document.getElementById("txNote").value.trim();
+      var amount = numVal(document.getElementById("txAmount").value);
+
+      if (amount <= 0) { toast("Enter a valid amount"); return; }
+      if (type === "transfer" && fromId === toId) { toast("Pick two different accounts"); return; }
+
+      var fromAcc = getAccount(fromId);
+      var toAcc = toId ? getAccount(toId) : null;
+      if (type === "expense" && fromAcc) fromAcc.balance = round2(numVal(fromAcc.balance) - amount);
+      if (type === "income" && fromAcc) fromAcc.balance = round2(numVal(fromAcc.balance) + amount);
+      if (type === "transfer" && fromAcc && toAcc) {
+        fromAcc.balance = round2(numVal(fromAcc.balance) - amount);
+        toAcc.balance = round2(numVal(toAcc.balance) + amount);
+      }
+
+      state.transactions.push({ date: date, type: type, fromId: fromId, toId: toId, note: note, amount: amount,
+        category: type === "expense" ? document.getElementById("txCategory").value : "",
+        afterFrom: fromAcc ? numVal(fromAcc.balance) : null, afterTo: toAcc ? numVal(toAcc.balance) : null });
+      document.getElementById("txNote").value = "";
+      document.getElementById("txAmount").value = "";
+      saveState(); renderAll();
+      toast("Logged " + fmtTHB(amount) + ". " + (fromAcc ? fromAcc.name + " left: " + fmtTHB(fromAcc.balance) : "") + (toAcc ? ", " + toAcc.name + ": " + fmtTHB(toAcc.balance) : ""));
+    }
+
+    function undoTransaction(index) {
+      var tx = state.transactions.splice(index, 1)[0];
+      if (!tx) return;
+      var fromAcc = getAccount(tx.fromId);
+      var toAcc = tx.toId ? getAccount(tx.toId) : null;
+      if (tx.type === "expense" && fromAcc) fromAcc.balance = round2(numVal(fromAcc.balance) + tx.amount);
+      if (tx.type === "income" && fromAcc) fromAcc.balance = round2(numVal(fromAcc.balance) - tx.amount);
+      if (tx.type === "transfer" && fromAcc && toAcc) {
+        fromAcc.balance = round2(numVal(fromAcc.balance) + tx.amount);
+        toAcc.balance = round2(numVal(toAcc.balance) - tx.amount);
+      }
+      // correct the recorded balances of later entries
+      var change = {};
+      change[tx.fromId] = tx.type === "income" ? -tx.amount : tx.amount;
+      if (tx.type === "transfer") change[tx.toId] = -tx.amount;
+      state.transactions.slice(index).forEach(function (t) {
+        if (t.afterFrom != null && change[t.fromId]) t.afterFrom = round2(t.afterFrom + change[t.fromId]);
+        if (t.afterTo != null && change[t.toId]) t.afterTo = round2(t.afterTo + change[t.toId]);
+      });
+      saveState(); renderAll();
+      toast("Transaction undone & balance restored");
+    }
+
+    function updateIncomeField(key, val) {
+      state.income[key] = Math.max(0, numVal(val));
+      saveState(); renderAll();
+    }
+
+    function updateExpense(group, idx, val) {
+      var list = group === "fixed" ? state.fixedExpenses : state.variableExpenses;
+      if (list[idx]) list[idx].amount = Math.max(0, numVal(val));
+      saveState(); renderSoon();
+    }
+
+    function setStrategy(s) {
+      state.strategy = s;
+      saveState(); renderDebtsTab(); renderForecastTab();
+    }
+
+    function updateDebtBalance(id, val) {
+      for (var i = 0; i < state.debts.length; i++) {
+        if (state.debts[i].id !== id) continue;
+        var dd = state.debts[i];
+        dd.balance = Math.max(0, numVal(val));
+        if (dd.balance > numVal(dd.original)) dd.original = dd.balance;
+      }
+      saveState(); renderSoon();
+    }
+
+    function openPayModal(id) {
+      activePayDebtId = id;
+      var d = null;
+      for (var i = 0; i < state.debts.length; i++) if (state.debts[i].id === id) d = state.debts[i];
+      if (!d) return;
+      populateAccountSelects();
+      document.getElementById("payModalTitle").textContent = "Log Payment — " + d.name;
+      document.getElementById("payAmount").value = Math.min(numVal(d.min), numVal(d.balance));
+      document.getElementById("payAccount").value = "";
+      document.getElementById("payDate").value = todayISO();
+      document.getElementById("payNote").value = "";
+      document.getElementById("payModal").classList.add("open");
+    }
+
+    function closePayModal() {
+      activePayDebtId = null;
+      document.getElementById("payModal").classList.remove("open");
+    }
+
+    function confirmDebtPayment() {
+      var d = null;
+      for (var i = 0; i < state.debts.length; i++) if (state.debts[i].id === activePayDebtId) d = state.debts[i];
+      var amt = numVal(document.getElementById("payAmount").value);
+      var accId = document.getElementById("payAccount").value;
+      var date = document.getElementById("payDate").value || todayISO();
+      var note = document.getElementById("payNote").value.trim();
+      if (!d || amt <= 0) { toast("Enter a valid payment amount"); return; }
+
+      if (amt > round2(numVal(d.balance))) { toast("That is more than the " + fmtTHB(d.balance) + " left on this debt"); return; }
+
+      d.balance = round2(numVal(d.balance) - amt);
+      var accNote = note;
+      if (accId) {
+        var acc = getAccount(accId);
+        if (acc) {
+          acc.balance = round2(numVal(acc.balance) - amt);
+          accNote = (note ? note + " • " : "") + "from " + acc.name;
+        }
+      }
+      state.debtHistory.push({ date: date, debtName: d.name, amount: amt, note: accNote });
+      closePayModal();
+      saveState(); renderAll();
+      toast("Paid " + fmtTHB(amt) + " toward " + d.name);
+    }
+
+    function clearDebtHistory() {
+      state.debtHistory = [];
+      saveState(); renderDebtsTab();
+      toast("Debt history cleared");
+    }
+
+    function updatePvdPrior(val) {
+      state.investments.pvdPrior = Math.max(0, numVal(val));
+      saveState(); renderInvestmentsTab(); renderForecastTab();
+    }
+
+    function updateFundsAmount(val) {
+      state.investments.fundsAmount = Math.max(0, numVal(val));
+      saveState(); renderAll();
+    }
+
+    function setFundsActive(isActive) {
+      state.investments.fundsActive = isActive;
+      saveState(); renderAll();
+    }
+
+    function pvdTotal() {
+      return state.pvdLog.reduce(function (n, p) { return p.month >= "2027-01" ? n + p.emp + p.co : n; },
+        numVal(state.investments.pvdYtdEmp) + numVal(state.investments.pvdYtdCo) + numVal(state.investments.pvdPrior));
+    }
+    function code(v) { return String(v || "").trim().toUpperCase(); }
+    function $(id) { return document.getElementById(id); }
+    function fundList() {
+      var seen = {};
+      state.fundTx.forEach(function (t) { seen[t.fund] = 1; if (t.to) seen[t.to] = 1; });
+      return Object.keys(seen).sort();
+    }
+    function addFundTx() {
+      var type = $("fType").value, fund = code($("fName").value), to = type === "transfer" ? code($("fTo").value) : "", amt = numVal($("fAmount").value);
+      if (!fund || amt <= 0 || (type === "transfer" && (!to || to === fund))) { toast("Enter fund code(s) and an amount"); return; }
+      state.fundTx.push({ date: $("fDate").value || todayISO(), type: type, fund: fund, to: to, amount: amt });
+      $("fAmount").value = ""; saveState(); renderInvestmentsTab(); toast("Fund transaction logged");
+    }
+    function removeFundTx(i) { state.fundTx.splice(i, 1); saveState(); renderInvestmentsTab(); }
+    function addPvd() {
+      var m = $("pvdMonth").value, e = numVal($("pvdEmp").value), c = numVal($("pvdCo").value);
+      if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(m)) { toast("Enter the month as YYYY-MM"); return; }
+      if (e + c <= 0) { toast("Enter an amount"); return; }
+      if (state.pvdLog.some(function (p) { return p.month === m; })) { toast("That month is already logged"); return; }
+      state.pvdLog.push({ month: m, emp: e, co: c });
+      state.pvdLog.sort(function (a, b) { return a.month < b.month ? -1 : 1; });
+      $("pvdCo").value = ""; saveState(); renderAll(); toast("PVD logged");
+    }
+    function removePvd(i) { state.pvdLog.splice(i, 1); saveState(); renderAll(); }
+    function renderFunds() {
+      var net = {}, funds = fundList();
+      if (!$("fDate").value) $("fDate").value = todayISO();
+      if (!$("pvdMonth").value) $("pvdMonth").value = todayISO().slice(0, 7);
+      var pe = $("pvdEmp");   // follows the salary until you type your own figure
+      if (!numVal(pe.value) || pe.value === pe.dataset.auto) { pe.dataset.auto = String(calcTotals().pvd || ""); setVal("pvdEmp", pe.dataset.auto); }
+      var rows = state.fundTx.map(function (t, i) { return { t: t, i: i }; }).sort(function (a, b) { return a.t.date < b.t.date ? 1 : -1; });
+      state.fundTx.forEach(function (t) {
+        net[t.fund] = (net[t.fund] || 0) + (t.type === "buy" ? t.amount : -t.amount);
+        if (t.to) net[t.to] = (net[t.to] || 0) + t.amount;
+      });
+      $("fundTxBody").innerHTML = rows.map(function (r) {
+        return "<tr><td>" + esc(r.t.date) + "</td><td>" + esc(r.t.type) + "</td><td>" + esc(r.t.fund + (r.t.to ? " → " + r.t.to : "")) +
+          '</td><td class="text-right"><strong>' + fmtTHB(r.t.amount) + '</strong></td><td class="text-right"><button type="button" class="btn-sm btn-danger" onclick="confirmClick(this, function(){removeFundTx(' + r.i + ')})">Delete</button></td></tr>';
+      }).join("") || '<tr><td colspan="5" class="line-note">No fund transactions yet.</td></tr>';
+      $("fundTotals").innerHTML = funds.map(function (f) { return '<span class="badge badge-slate">' + esc(f) + " net money in: " + fmtTHB(net[f] || 0) + "</span>"; }).join("");
+      $("fundNames").innerHTML = funds.map(function (f) { return '<option value="' + esc(f) + '">'; }).join("");
+      $("pvdBody").innerHTML = state.pvdLog.map(function (p, i) {
+        return "<tr><td>" + esc(p.month) + '</td><td class="text-right">' + fmtTHB(p.emp) + '</td><td class="text-right">' + fmtTHB(p.co) + '</td><td class="text-right"><strong>' + fmtTHB(p.emp + p.co) +
+          '</strong></td><td class="text-right"><button type="button" class="btn-sm btn-danger" onclick="confirmClick(this, function(){removePvd(' + i + ')})">Delete</button></td></tr>';
+      }).join("") || '<tr><td colspan="5" class="line-note">No months logged yet.</td></tr>';
+    }
+
+    function updatePvdYtd(key, val) { state.investments[key] = Math.max(0, numVal(val)); saveState(); renderAll(); }
+    function renameExpense(group, i, val) {
+      var list = group === "fixed" ? state.fixedExpenses : state.variableExpenses;
+      if (list[i] && val.trim()) list[i].label = val.trim();
+      saveState(); renderSoon();
+    }
+    function setDebt(id, key, val) {
+      state.debts.forEach(function (d) {
+        if (d.id !== id) return;
+        if (key === "name") d.name = val.trim() || d.name;
+        else if (key === "due") { var day = parseInt(val, 10); d.due = day >= 1 ? Math.min(31, day) : ""; }
+        else if (key === "original") d.original = Math.max(numVal(d.balance), numVal(val));
+        else d[key] = Math.max(0, numVal(val));
+      });
+      saveState(); renderSoon();
+    }
+
+    function toggleDueCheck(id, checked) {
+      state.dueChecks[id] = checked;
+      saveState(); renderDueDatesTab();
+    }
+
+    function resetCycleChecks() {
+      state.dueChecks = {};
+      saveState(); renderDueDatesTab();
+      toast("Cycle checkboxes reset");
+    }
+
+    function confirmClick(btn, action, prompt) {
+      if (btn.dataset.armed) { delete btn.dataset.armed; btn.textContent = btn.dataset.label; action(); return; }
+      btn.dataset.armed = "1"; btn.dataset.label = btn.textContent; btn.textContent = prompt || "Tap again to confirm";
+      setTimeout(function () { if (btn.dataset.armed) { delete btn.dataset.armed; btn.textContent = btn.dataset.label; } }, 4000);
+    }
+    function renameAccount(id, val) {
+      var a = getAccount(id);
+      if (a && val.trim()) a.name = val.trim();
+      saveState(); renderSoon();
+    }
+    function resetAllDefaults() {
+      if (!sync.url || !sync.linked) { doReset(); return; }
+      syncCall({ action: "archive", data: state })   // the reset clears the Sheet too, so keep a copy there first
+        .then(doReset).catch(function (err) { syncFail(err); toast("Not reset: could not save a copy to the Sheet first."); });
+    }
+    function doReset() {
+      simTouched = false;
+      state = getDefaultState();
+      saveState(); renderAll();
+      toast("Reset to default numbers");
+    }
+
+    /* ============================================================
+       INIT ON DOMContentLoaded (Safe try/catch)
+       ============================================================ */
+    document.addEventListener("DOMContentLoaded", function () {
+      try {
+        switchTab("cash");
+        renderAll();
+        pullSync();
+        document.addEventListener("visibilitychange", function () { if (!document.hidden) pullSync(); });
+        window.addEventListener("online", pullSync);
+        try { window.localStorage.setItem("thb_test", "1"); window.localStorage.removeItem("thb_test"); }
+        catch (e) { toast("This browser is blocking saving."); }
+      } catch (e) {
+        console.error("Init error:", e);
+      }
+    });
+  </script>
+</body>
+</html>
