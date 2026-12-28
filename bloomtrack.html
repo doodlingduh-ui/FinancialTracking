@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BloomTrack — Weight, Workout & Measurement Tracker</title>
+  <style>
+    :root {
+      --bg: #f6f7f4;
+      --card: #ffffff;
+      --sage: #5c7c66;
+      --sage-light: #e7efe9;
+      --sage-dark: #425c4a;
+      --slate: #2f3a35;
+      --muted: #6c7a73;
+      --border: #dde3de;
+      --danger: #b85c5c;
+      --amber: #8a6a3e;
+      --amber-bg: #f4eee4;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--slate); line-height: 1.5; padding: 16px; }
+    .container { max-width: 960px; margin: 0 auto; }
+
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border);
+    }
+    .brand h1 { font-size: 1.5rem; color: var(--sage-dark); }
+    .brand p { font-size: 0.85rem; color: var(--muted); }
+    .nav-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    button.btn {
+      display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px;
+      border-radius: 8px; font-size: 0.88rem; font-weight: 500; cursor: pointer;
+      text-decoration: none; border: 1px solid var(--border); background: var(--card); color: var(--slate);
+      transition: background 0.15s;
+    }
+    button.btn:hover { background: var(--sage-light); }
+    button.btn-primary { background: var(--sage); color: #fff; border-color: var(--sage); }
+    button.btn-primary:hover { background: var(--sage-dark); }
+
+    /* Tabs */
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+    .tab-btn {
+      padding: 8px 16px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--card); color: var(--slate); font-size: 0.88rem; font-weight: 600; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--sage); color: #fff; border-color: var(--sage); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .grid-stats {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 20px;
+    }
+    .stat-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+    }
+    .stat-label { font-size: 0.76rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat-value { font-size: 1.45rem; font-weight: 700; color: var(--sage-dark); margin-top: 4px; }
+    .stat-sub { font-size: 0.79rem; color: var(--muted); }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 18px; margin-bottom: 20px;
+    }
+    .card h2 { font-size: 1.1rem; color: var(--sage-dark); margin-bottom: 12px; }
+    .card h3 { font-size: 0.95rem; color: var(--sage-dark); margin: 14px 0 8px; }
+
+    .form-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px;
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field.full { grid-column: 1 / -1; }
+    label { font-size: 0.82rem; font-weight: 600; color: var(--slate); }
+    input, select, textarea {
+      padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 0.92rem; background: #fafbf9; color: var(--slate);
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--sage); background: #fff; }
+
+    .status-bar {
+      font-size: 0.82rem; margin-top: 10px; padding: 8px 10px; border-radius: 8px;
+      background: var(--sage-light); color: var(--sage-dark); display: none;
+    }
+    .status-bar.error { background: #fbeaea; color: var(--danger); }
+
+    .settings-panel { display: none; margin-bottom: 20px; }
+    .settings-panel.open { display: block; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 600;
+      background: var(--sage-light); color: var(--sage-dark);
+    }
+    .badge.weight { background: var(--amber-bg); color: var(--amber); }
+
+    /* Chart */
+    .chart-box { width: 100%; overflow-x: auto; }
+    svg.weight-chart { width: 100%; min-width: 320px; height: 220px; display: block; }
+
+    /* Weekly Plan */
+    .plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
+    .plan-day {
+      background: #fafbf9; border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: 0.86rem;
+    }
+    .plan-day .day-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .plan-day strong { color: var(--sage-dark); }
+    .plan-day ul { padding-left: 16px; color: var(--slate); margin-top: 4px; }
+    .plan-day li { margin-bottom: 3px; }
+
+    /* Exercise Library */
+    .filter-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+    .filter-btn {
+      padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border);
+      background: #fafbf9; color: var(--slate); font-size: 0.8rem; cursor: pointer;
+    }
+    .filter-btn.active { background: var(--sage-dark); color: #fff; border-color: var(--sage-dark); }
+    .ex-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    .ex-card {
+      background: #fafbf9; border: 1px solid var(--border); border-radius: 10px; padding: 14px; font-size: 0.86rem;
+    }
+    .ex-card h4 { color: var(--sage-dark); font-size: 0.96rem; margin-bottom: 4px; }
+    .ex-meta { font-size: 0.78rem; color: var(--muted); margin-bottom: 6px; }
+    .ex-desc { color: var(--slate); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>BloomTrack</h1>
+        <p>Weight, Workout & Body Measurement Log · 160 cm · Goal: Normal BMI (≤ 63.7 kg)</p>
+      </div>
+      <div class="nav-actions">
+        <button class="btn" id="toggleSettingsBtn">⚙ Sheet Sync</button>
+        <button class="btn" id="syncFromSheetBtn">↻ Refresh</button>
+        <button class="btn" id="exportCsvBtn">↓ CSV</button>
+      </div>
+    </header>
+    <div class="status-bar" id="globalStatus" style="margin:0 0 16px;"></div>
+
+    <!-- Google Sheets Settings -->
+    <div class="card settings-panel" id="settingsPanel">
+      <h2>Google Apps Script Connection</h2>
+      <p style="font-size:0.84rem; color:var(--muted); margin-bottom:10px;">
+        Your deployed Google Apps Script Web App URL is pre-configured. You can update it here anytime if you redeploy.
+      </p>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <input type="url" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1; min-width:240px;" />
+        <button class="btn btn-primary" id="saveUrlBtn">Save URL</button>
+      </div>
+      <div class="status-bar" id="settingsStatus"></div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="dashboard">Dashboard & Log</button>
+      <button class="tab-btn" data-tab="measurements">Body Measurements</button>
+      <button class="tab-btn" data-tab="plan">Weekly Plan</button>
+      <button class="tab-btn" data-tab="exercises">Exercise Guide</button>
+    </div>
+
+    <!-- TAB 1: DASHBOARD & LOG -->
+    <div class="tab-panel active" id="tab-dashboard">
+      <div class="grid-stats">
+        <div class="stat-card">
+          <div class="stat-label">Latest Weight</div>
+          <div class="stat-value" id="statWeight">76.0 kg</div>
+          <div class="stat-sub">Goal: 63.7 kg (BMI 24.9)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Current BMI</div>
+          <div class="stat-value" id="statBmi">29.7</div>
+          <div class="stat-sub" id="statBmiCat">Overweight</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Total Workouts</div>
+          <div class="stat-value" id="statWorkouts">0</div>
+          <div class="stat-sub">Logged sessions</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Cardio This Week</div>
+          <div class="stat-value" id="statCardio">0 / 3</div>
+          <div class="stat-sub">Goal: 3× 30 min/week</div>
+        </div>
+      </div>
+
+      <!-- Weight Trend Chart -->
+      <div class="card">
+        <h2>Weight Change Trend (kg)</h2>
+        <div class="chart-box">
+          <svg id="weightChart" class="weight-chart" viewBox="0 0 680 220" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+        <p style="font-size:0.78rem; color:var(--muted); margin-top:6px;">
+          Dashed line marks your target normal BMI weight (<strong>63.7 kg</strong> at 160 cm). Log weights to track progress over time.
+        </p>
+      </div>
+
+      <!-- Log Form -->
+      <div class="card">
+        <h2>Log Workout or Weight</h2>
+        <form id="logForm">
+          <div class="form-grid">
+            <div class="field">
+              <label for="entryType">Type</label>
+              <select id="entryType">
+                <option value="Workout">Workout</option>
+                <option value="Weight">Weight Check-in</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="entryDate">Date</label>
+              <input type="date" id="entryDate" required />
+            </div>
+            <div class="field">
+              <label for="entryTime">Time</label>
+              <input type="time" id="entryTime" required />
+            </div>
+            <div class="field" id="activityField">
+              <label for="entryActivity">Workout / Activity</label>
+              <select id="entryActivity">
+                <option value="Cardio - Elliptical (Apt Gym)">Cardio - Elliptical (Apt Gym)</option>
+                <option value="Cardio - Treadmill (Apt Gym)">Cardio - Treadmill (Apt Gym)</option>
+                <option value="Strength - 3kg Kettlebells">Strength - 3kg Kettlebells</option>
+                <option value="Core - Hanging Bar & Mat">Core - Hanging Bar & Mat</option>
+                <option value="Full Body (KB + Bar)">Full Body (KB + Bar)</option>
+                <option value="Walk / Active Recovery">Walk / Active Recovery</option>
+              </select>
+            </div>
+            <div class="field" id="durationField">
+              <label for="entryDuration">Duration (min)</label>
+              <input type="number" id="entryDuration" min="1" placeholder="30" value="30" />
+            </div>
+            <div class="field" id="weightField">
+              <label for="entryWeight">Weight (kg) <span style="font-weight:400; color:var(--muted);">(optional)</span></label>
+              <input type="number" id="entryWeight" step="0.1" min="30" max="200" placeholder="76.0" />
+            </div>
+            <div class="field full">
+              <label for="entryNotes">Notes</label>
+              <input type="text" id="entryNotes" placeholder="e.g., After WFH shift, felt energized" />
+            </div>
+          </div>
+          <div style="margin-top:14px; display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+            <button type="submit" class="btn btn-primary" id="submitBtn">Save Entry</button>
+            <span style="font-size:0.8rem; color:var(--muted);" id="syncIndicator">Connected to Google Sheets</span>
+          </div>
+          <div class="status-bar" id="formStatus"></div>
+        </form>
+      </div>
+
+      <!-- History Table -->
+      <div class="card">
+        <h2>Workout & Weight History</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Type</th>
+                <th>Activity</th>
+                <th>Duration</th>
+                <th>Weight</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody id="logsTableBody">
+              <tr><td colspan="7" style="text-align:center; color:var(--muted); padding:20px;">No entries logged yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: BODY MEASUREMENTS -->
+    <div class="tab-panel" id="tab-measurements">
+      <div class="card">
+        <h2>Log Body Measurements (cm)</h2>
+        <p style="font-size:0.84rem; color:var(--muted); margin-bottom:12px;">
+          Track muscle growth and fat loss across your <strong>body, core, and limbs</strong>—often more accurate than the scale alone.
+        </p>
+        <form id="measureForm">
+          <div class="form-grid">
+            <div class="field">
+              <label for="mDate">Date</label>
+              <input type="date" id="mDate" required />
+            </div>
+            <div class="field">
+              <label for="mWeight">Weight (kg)</label>
+              <input type="number" step="0.1" id="mWeight" placeholder="76.0" />
+            </div>
+          </div>
+
+          <h3>Body & Core</h3>
+          <div class="form-grid">
+            <div class="field">
+              <label for="mChest">Chest / Bust (cm)</label>
+              <input type="number" step="0.1" id="mChest" placeholder="e.g., 95.0" />
+            </div>
+            <div class="field">
+              <label for="mWaist">Waist / Core (cm)</label>
+              <input type="number" step="0.1" id="mWaist" placeholder="e.g., 85.0" />
+            </div>
+            <div class="field">
+              <label for="mHips">Hips (cm)</label>
+              <input type="number" step="0.1" id="mHips" placeholder="e.g., 102.0" />
+            </div>
+          </div>
+
+          <h3>Limbs</h3>
+          <div class="form-grid">
+            <div class="field">
+              <label for="mArmL">Left Arm (cm)</label>
+              <input type="number" step="0.1" id="mArmL" placeholder="e.g., 31.0" />
+            </div>
+            <div class="field">
+              <label for="mArmR">Right Arm (cm)</label>
+              <input type="number" step="0.1" id="mArmR" placeholder="e.g., 31.0" />
+            </div>
+            <div class="field">
+              <label for="mThighL">Left Thigh (cm)</label>
+              <input type="number" step="0.1" id="mThighL" placeholder="e.g., 58.0" />
+            </div>
+            <div class="field">
+              <label for="mThighR">Right Thigh (cm)</label>
+              <input type="number" step="0.1" id="mThighR" placeholder="e.g., 58.0" />
+            </div>
+          </div>
+
+          <div class="field full" style="margin-top:12px;">
+            <label for="mNotes">Notes</label>
+            <input type="text" id="mNotes" placeholder="e.g., Morning measurement before breakfast" />
+          </div>
+
+          <div style="margin-top:14px;">
+            <button type="submit" class="btn btn-primary" id="saveMeasureBtn">Save Measurements</button>
+          </div>
+          <div class="status-bar" id="measureStatus"></div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Measurement History</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Weight</th>
+                <th>Chest</th>
+                <th>Waist (Core)</th>
+                <th>Hips</th>
+                <th>Arm (L/R)</th>
+                <th>Thigh (L/R)</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody id="measureTableBody">
+              <tr><td colspan="8" style="text-align:center; color:var(--muted); padding:20px;">No measurements logged yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: WEEKLY PLAN -->
+    <div class="tab-panel" id="tab-plan">
+      <div class="card">
+        <h2>Your Weekly Workout Plan</h2>
+        <p style="font-size:0.86rem; color:var(--muted); margin-bottom:14px;">
+          Designed around your schedule: <strong>3 Office Days</strong> (leave 7:30, home 19:30), <strong>2 WFH Days</strong> (finish 18:00), and <strong>Weekends Off</strong>. Hits your goal of <strong>3× 30 min cardio</strong> plus core & muscle building.
+        </p>
+        <div class="plan-grid">
+          <div class="plan-day">
+            <div class="day-head"><strong>Day 1 — Office Day</strong><span class="badge">Recovery</span></div>
+            <p style="color:var(--muted); font-size:0.8rem;">Home ~19:30 (low energy)</p>
+            <ul>
+              <li>Dead Hangs (Hanging Bar): 2 × 20–30 sec</li>
+              <li>Gentle neck, shoulder & hip stretching: 5–8 min</li>
+              <li>Rest & early sleep</li>
+            </ul>
+          </div>
+          <div class="plan-day">
+            <div class="day-head"><strong>Day 2 — WFH Day</strong><span class="badge">Cardio #1 + Core</span></div>
+            <p style="color:var(--muted); font-size:0.8rem;">Start at 18:00</p>
+            <ul>
+              <li>Elliptical (Apt Gym): 30 min steady pace</li>
+              <li>Dead Bugs or Planks: 3 × 30–45 sec</li>
+              <li>Hanging Knee Raises: 2 × 8–10 reps</li>
+            </ul>
+          </div>
+          <div class="plan-day">
+            <div class="day-head"><strong>Day 3 — Office Day</strong><span class="badge">Rest</span></div>
+            <p style="color:var(--muted); font-size:0.8rem;">Home ~19:30</p>
+            <ul>
+              <li>Full rest day — hydrate & de-stress</li>
+              <li>Optional: 5 min deep breathing or light stretch</li>
+            </ul>
+          </div>
+          <div class="plan-day">
+            <div class="day-head"><strong>Day 4 — WFH Day</strong><span class="badge">Cardio #2 + Upper</span></div>
+            <p style="color:var(--muted); font-size:0.8rem;">Start at 18:00</p>
+            <ul>
+              <li>Treadmill Incline Walk (Apt Gym): 30 min</li>
+              <li>3kg KB Overhead Press: 3 × 12 reps</li>
+              <li>3kg KB Bent-Over Rows: 3 × 12 reps</li>
+            </ul>
+          </div>
+          <div class="plan-day">
+            <div class="day-head"><strong>Day 5 — Office Day</strong><span class="badge">Recovery</span></div>
+            <p style="color:var(--muted); font-size:0.8rem;">Home ~19:30</p>
+            <ul>
+              <li>Dead Hangs (Hanging Bar): 2 × 20–30 sec</li>
+              <li>Cat-Cow & Child's Pose stretch: 5 min</li>
+            </ul>
+          </div>
+          <div class="plan-day">
+            <div class="day-head"><strong>Saturday — Weekend</strong><span class="badge">Full Body + Core</span></div>
+            <p style="color:var(--muted); font-size:0.8rem;">Morning or afternoon</p>
+            <ul>
+              <li>3kg KB Goblet Squats: 3 × 15 reps</li>
+              <li>3kg KB Romanian Deadlifts: 3 × 12 reps</li>
+              <li>3kg KB Halo + Russian Twists: 3 × 12/side</li>
+              <li>Hanging Knee Raises: 3 × 8–10 reps</li>
+            </ul>
+          </div>
+          <div class="plan-day">
+            <div class="day-head"><strong>Sunday — Weekend</strong><span class="badge">Cardio #3</span></div>
+            <p style="color:var(--muted); font-size:0.8rem;">Flexible time</p>
+            <ul>
+              <li>Elliptical or Treadmill (Apt Gym): 30–40 min</li>
+              <li>Full-body cool-down stretch: 5–10 min</li>
+              <li>Optional: Weekly weigh-in & body measurements</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: EXERCISE GUIDE -->
+    <div class="tab-panel" id="tab-exercises">
+      <div class="card">
+        <h2>Exercise Guide & Descriptions</h2>
+        <div class="filter-bar">
+          <button class="filter-btn active" data-filter="all">All</button>
+          <button class="filter-btn" data-filter="gym">Apt Gym</button>
+          <button class="filter-btn" data-filter="kb">3kg Kettlebells</button>
+          <button class="filter-btn" data-filter="bar">Hanging Bar</button>
+          <button class="filter-btn" data-filter="core">Core / Mat</button>
+        </div>
+        <div class="ex-grid" id="exGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const HEIGHT_M = 1.60;
+    const GOAL_WEIGHT = 63.7;
+    const STORAGE_KEY_LOGS = 'bloomtrack_logs_v1';
+    const STORAGE_KEY_MEAS = 'bloomtrack_measurements_v1';
+    const STORAGE_KEY_URL = 'bloomtrack_script_url';
+    const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyqU4pn2pTNCrQQRI7071z6uTlem3ExNShTniC90POqbcnexgS0K64pqyxLCok5-FDV/exec';
+
+    let logs = JSON.parse(localStorage.getItem(STORAGE_KEY_LOGS) || '[]');
+    let measurements = JSON.parse(localStorage.getItem(STORAGE_KEY_MEAS) || '[]');
+    let scriptUrl = localStorage.getItem(STORAGE_KEY_URL) || DEFAULT_SCRIPT_URL;
+
+    const EXERCISES = [
+      { name: 'Elliptical Steady-State', cat: 'gym', target: 'Cardio, Glutes, Legs', sets: '30 min · Moderate pace', desc: 'Keep posture upright and engage both arms and legs. Aim for a brisk pace where you can speak short sentences but feel your heart rate rise.' },
+      { name: 'Treadmill Incline Walk', cat: 'gym', target: 'Cardio, Hamstrings, Glutes', sets: '30 min · 4–6% incline', desc: 'Walk at 4.0–5.0 km/h on a gentle incline without holding the handrails. Low-impact, joint-friendly, and effective for fat burn.' },
+      { name: 'KB Goblet Squat', cat: 'kb', target: 'Quads, Glutes, Core', sets: '3 × 15 reps', desc: 'Hold one or both 3kg kettlebells close to your chest. Lower hips back and down until thighs are near parallel, keeping your chest tall and core braced.' },
+      { name: 'KB Romanian Deadlift', cat: 'kb', target: 'Hamstrings, Glutes, Lower Back', sets: '3 × 12 reps', desc: 'Hold both 3kg kettlebells in front of your thighs. Hinge at the hips with a flat back and soft knees until you feel a hamstring stretch, then squeeze glutes to stand.' },
+      { name: 'KB Overhead Press', cat: 'kb', target: 'Shoulders, Arms, Core', sets: '3 × 12 reps', desc: 'Start with kettlebells at shoulder height, elbows tucked slightly forward. Brace your core and press straight overhead without arching your lower back.' },
+      { name: 'KB Bent-Over Row', cat: 'kb', target: 'Back, Biceps, Posture', sets: '3 × 12 reps', desc: 'Hinge forward about 45° with a flat back. Pull the kettlebells toward your ribcage, squeezing your shoulder blades together to counter desk-work posture.' },
+      { name: 'KB Halo', cat: 'kb', target: 'Core, Shoulders, Mobility', sets: '3 × 8 each direction', desc: 'Hold one 3kg kettlebell by the horns at chest height. Slowly circle it around your head while keeping your torso completely still.' },
+      { name: 'Dead Hang', cat: 'bar', target: 'Grip, Shoulders, Spine', sets: '2–3 × 20–30 sec', desc: 'Grip the hanging bar with arms fully extended and let your body hang. Great for decompressing the spine after sitting at work and building grip strength.' },
+      { name: 'Hanging Knee Raise', cat: 'bar', target: 'Lower Abs, Hip Flexors', sets: '3 × 8–10 reps', desc: 'Hang from the bar with controlled shoulders. Exhale and gently lift your knees toward your chest without swinging, then lower slowly.' },
+      { name: 'Dead Bug', cat: 'core', target: 'Deep Core, Stability', sets: '3 × 10/side', desc: 'Lie on your back with arms up and knees at 90°. Keep your lower back glued to the floor while slowly extending opposite arm and leg.' },
+      { name: 'Forearm Plank', cat: 'core', target: 'Full Core, Shoulders', sets: '3 × 30–45 sec', desc: 'Rest on forearms and toes, forming a straight line from head to heels. Squeeze glutes and draw your belly button gently toward your spine.' }
+    ];
+
+    const el = id => document.getElementById(id);
+
+    // Escape user/sheet text before putting it into HTML
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    // Local calendar date (toISOString is UTC, i.e. yesterday before 07:00 in Bangkok)
+    const pad2 = n => String(n).padStart(2, '0');
+    const localDate = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    const localTime = d => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+
+    // Google Sheets date/time cells arrive as UTC timestamps; convert them back to local values
+    function sheetDate(v) {
+      const t = String(v ?? '');
+      return /^\d{4}-\d{2}-\d{2}T/.test(t) ? localDate(new Date(t)) : t.slice(0, 10);
+    }
+    function sheetTime(v) {
+      const t = String(v ?? '');
+      return /^\d{4}-\d{2}-\d{2}T/.test(t) ? localTime(new Date(t)) : t.slice(0, 5);
+    }
+
+    // Rebuild a measurement from the text stored in the sheet's Notes column
+    function parseMeasurement(l) {
+      const x = String(l.notes).match(/^Chest:(\S*) Waist:(\S*) Hips:(\S*) Arm\(L\/R\):([^\/\s]*)\/(\S*) Thigh\(L\/R\):([^\/\s]*)\/(\S*)\s*(.*)$/);
+      if (!x) return null;
+      return { date: l.date, weight: l.weight, chest: x[1], waist: x[2], hips: x[3], armL: x[4], armR: x[5], thighL: x[6], thighR: x[7], notes: x[8], synced: true };
+    }
+
+    // The sheet wins; local entries it has never contained are kept instead of deleted
+    function mergeWithSheet(local, sheet, keyOf) {
+      const keys = new Set(sheet.map(keyOf));
+      return sheet.concat(local.filter(l => !l.synced && !keys.has(keyOf(l))));
+    }
+    const logKey = l => [l.date, l.time, String(l.activity).replace('Body Measurements', 'Body Measurement')].join('|');
+    const measureKey = m => [m.date, ...[m.weight, m.chest, m.waist, m.hips, m.armL, m.armR, m.thighL, m.thighR].map(v => v ? Number(v) : '')].join('|');
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        el('tab-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    // Exercise Filters
+    function renderExercises(filter = 'all') {
+      const list = filter === 'all' ? EXERCISES : EXERCISES.filter(e => e.cat === filter);
+      el('exGrid').innerHTML = list.map(e => `
+        <div class="ex-card">
+          <h4>${e.name}</h4>
+          <div class="ex-meta"><strong>Target:</strong> ${e.target} · <strong>Plan:</strong> ${e.sets}</div>
+          <p class="ex-desc">${e.desc}</p>
+        </div>
+      `).join('');
+    }
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderExercises(btn.dataset.filter);
+      });
+    });
+
+    function setNowDefaults() {
+      const now = new Date();
+      el('entryDate').value = localDate(now);
+      el('mDate').value = localDate(now);
+      el('entryTime').value = now.toTimeString().slice(0, 5);
+    }
+
+    function showStatus(id, msg, isError = false) {
+      const bar = el(id);
+      bar.textContent = msg;
+      bar.className = 'status-bar' + (isError ? ' error' : '');
+      bar.style.display = 'block';
+      setTimeout(() => { bar.style.display = 'none'; }, 4000);
+    }
+
+    function updateSyncIndicator() {
+      el('syncIndicator').textContent = scriptUrl
+        ? 'Connected to Google Sheets'
+        : 'Saving locally (click "Sheet Sync" to connect Google Sheets)';
+    }
+
+    function bmiCategory(bmi) {
+      if (bmi < 18.5) return 'Underweight';
+      if (bmi < 25) return 'Normal BMI';
+      if (bmi < 30) return 'Overweight';
+      return 'Obese';
+    }
+
+    function isThisWeek(dateStr) {
+      if (!dateStr) return false;
+      const d = new Date(dateStr + 'T00:00:00');
+      const now = new Date();
+      const diffDays = (now - d) / (1000 * 60 * 60 * 24);
+      return diffDays >= 0 && diffDays < 7;
+    }
+
+    function renderWeightChart() {
+      const svg = el('weightChart');
+      const pts = logs
+        .filter(l => l.weight && !isNaN(parseFloat(l.weight)))
+        .map(l => ({ date: l.date, weight: parseFloat(l.weight) }))
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+      if (pts.length === 0) {
+        pts.push({ date: 'Start', weight: 76.0 });
+      }
+
+      const W = 680, H = 220, padL = 46, padR = 24, padT = 20, padB = 34;
+      const innerW = W - padL - padR;
+      const innerH = H - padT - padB;
+
+      const allVals = pts.map(p => p.weight).concat([GOAL_WEIGHT]);
+      const minW = Math.floor(Math.min(...allVals) - 2);
+      const maxW = Math.ceil(Math.max(...allVals) + 2);
+      const yScale = v => padT + innerH - ((v - minW) / (maxW - minW || 1)) * innerH;
+      const xScale = i => pts.length === 1 ? padL + innerW / 2 : padL + (i / (pts.length - 1)) * innerW;
+
+      let html = '';
+      // Grid lines
+      for (let g = 0; g <= 4; g++) {
+        const val = minW + ((maxW - minW) * g) / 4;
+        const y = yScale(val);
+        html += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e3e8e4" stroke-width="1"/>`;
+        html += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#6c7a73">${val.toFixed(0)}</text>`;
+      }
+
+      // Goal line
+      const gy = yScale(GOAL_WEIGHT);
+      html += `<line x1="${padL}" y1="${gy}" x2="${W - padR}" y2="${gy}" stroke="#8a6a3e" stroke-width="1.5" stroke-dasharray="5,4"/>`;
+      html += `<text x="${W - padR}" y="${gy - 5}" text-anchor="end" font-size="10" fill="#8a6a3e">Goal ${GOAL_WEIGHT} kg</text>`;
+
+      // Line path
+      if (pts.length > 1) {
+        const d = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${xScale(i)} ${yScale(p.weight)}`).join(' ');
+        html += `<path d="${d}" fill="none" stroke="#5c7c66" stroke-width="2.5" stroke-linejoin="round"/>`;
+      }
+
+      // Dots & labels
+      pts.forEach((p, i) => {
+        const cx = xScale(i), cy = yScale(p.weight);
+        html += `<circle cx="${cx}" cy="${cy}" r="4.5" fill="#425c4a" stroke="#fff" stroke-width="1.5"/>`;
+        if (pts.length <= 10 || i === 0 || i === pts.length - 1) {
+          html += `<text x="${cx}" y="${H - 12}" text-anchor="middle" font-size="10" fill="#6c7a73">${esc(p.date.slice(5) || p.date)}</text>`;
+          html += `<text x="${cx}" y="${cy - 9}" text-anchor="middle" font-size="10" font-weight="600" fill="#2f3a35">${p.weight.toFixed(1)}</text>`;
+        }
+      });
+
+      svg.innerHTML = html;
+    }
+
+    function render() {
+      const sorted = [...logs].sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+
+      const latestWeightEntry = sorted.find(l => l.weight && !isNaN(parseFloat(l.weight)));
+      const weight = latestWeightEntry ? parseFloat(latestWeightEntry.weight) : 76.0;
+      const bmi = weight / (HEIGHT_M * HEIGHT_M);
+      el('statWeight').textContent = weight.toFixed(1) + ' kg';
+      el('statBmi').textContent = bmi.toFixed(1);
+      el('statBmiCat').textContent = bmiCategory(bmi);
+
+      const workouts = sorted.filter(l => l.type === 'Workout');
+      el('statWorkouts').textContent = workouts.length;
+
+      const cardioThisWeek = workouts.filter(l =>
+        isThisWeek(l.date) &&
+        (String(l.activity).toLowerCase().includes('cardio') ||
+         String(l.activity).toLowerCase().includes('elliptical') ||
+         String(l.activity).toLowerCase().includes('treadmill'))
+      ).length;
+      el('statCardio').textContent = `${cardioThisWeek} / 3`;
+
+      const tbody = el('logsTableBody');
+      if (sorted.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--muted); padding:20px;">No entries logged yet.</td></tr>';
+      } else {
+        tbody.innerHTML = sorted.map(l => `
+          <tr>
+            <td>${esc(l.date || '-')}</td>
+            <td>${esc(l.time || '-')}</td>
+            <td><span class="badge ${l.type === 'Weight' ? 'weight' : ''}">${esc(l.type || 'Workout')}</span></td>
+            <td>${esc(l.activity || '-')}</td>
+            <td>${l.duration ? esc(l.duration) + ' min' : '-'}</td>
+            <td>${l.weight ? esc(l.weight) + ' kg' : '-'}</td>
+            <td>${esc(l.notes)}</td>
+          </tr>
+        `).join('');
+      }
+
+      renderWeightChart();
+      renderMeasurements();
+    }
+
+    function renderMeasurements() {
+      const tbody = el('measureTableBody');
+      const sorted = [...measurements].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      if (sorted.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--muted); padding:20px;">No measurements logged yet.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = sorted.map(m => `
+        <tr>
+          <td>${esc(m.date || '-')}</td>
+          <td>${m.weight ? esc(m.weight) + ' kg' : '-'}</td>
+          <td>${m.chest ? esc(m.chest) + ' cm' : '-'}</td>
+          <td>${m.waist ? esc(m.waist) + ' cm' : '-'}</td>
+          <td>${m.hips ? esc(m.hips) + ' cm' : '-'}</td>
+          <td>${esc((m.armL || '-') + ' / ' + (m.armR || '-'))}</td>
+          <td>${esc((m.thighL || '-') + ' / ' + (m.thighR || '-'))}</td>
+          <td>${esc(m.notes)}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function sendToSheet(payload) {
+      if (!scriptUrl) return false;
+      await fetch(scriptUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      return true;
+    }
+
+    el('entryType').addEventListener('change', e => {
+      const isWeight = e.target.value === 'Weight';
+      el('activityField').style.display = isWeight ? 'none' : 'flex';
+      el('durationField').style.display = isWeight ? 'none' : 'flex';
+    });
+
+    el('toggleSettingsBtn').addEventListener('click', () => {
+      el('settingsPanel').classList.toggle('open');
+      el('scriptUrlInput').value = scriptUrl;
+    });
+
+    el('saveUrlBtn').addEventListener('click', () => {
+      scriptUrl = el('scriptUrlInput').value.trim();
+      localStorage.setItem(STORAGE_KEY_URL, scriptUrl);
+      updateSyncIndicator();
+      showStatus('settingsStatus', scriptUrl ? 'Web App URL saved!' : 'URL cleared. Using local storage.');
+    });
+
+    el('logForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const type = el('entryType').value;
+      if (type === 'Weight' && !el('entryWeight').value) {
+        showStatus('formStatus', 'Please enter your weight first.', true);
+        return;
+      }
+      const entry = {
+        type,
+        date: el('entryDate').value,
+        time: el('entryTime').value,
+        activity: type === 'Weight' ? 'Weight Check-in' : el('entryActivity').value,
+        duration: type === 'Weight' ? '' : (el('entryDuration').value || ''),
+        weight: el('entryWeight').value || '',
+        notes: el('entryNotes').value.trim()
+      };
+
+      logs.push(entry);
+      localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(logs));
+      render();
+      el('entryNotes').value = '';
+      el('entryWeight').value = '';
+
+      if (scriptUrl) {
+        try {
+          el('submitBtn').disabled = true;
+          await sendToSheet(entry);
+          showStatus('formStatus', 'Saved on this device and sent to Google Sheets. Press Refresh to confirm it arrived.');
+        } catch (err) {
+          showStatus('formStatus', 'Saved locally, but Google Sheets sync failed.', true);
+        } finally {
+          el('submitBtn').disabled = false;
+        }
+      } else {
+        showStatus('formStatus', 'Saved locally!');
+      }
+    });
+
+    el('measureForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const m = {
+        date: el('mDate').value,
+        weight: el('mWeight').value || '',
+        chest: el('mChest').value || '',
+        waist: el('mWaist').value || '',
+        hips: el('mHips').value || '',
+        armL: el('mArmL').value || '',
+        armR: el('mArmR').value || '',
+        thighL: el('mThighL').value || '',
+        thighR: el('mThighR').value || '',
+        notes: el('mNotes').value.trim()
+      };
+
+      if (![m.weight, m.chest, m.waist, m.hips, m.armL, m.armR, m.thighL, m.thighR].some(Boolean)) {
+        showStatus('measureStatus', 'Please enter at least one measurement.', true);
+        return;
+      }
+
+      measurements.push(m);
+      localStorage.setItem(STORAGE_KEY_MEAS, JSON.stringify(measurements));
+
+      // The same record goes to the main log and the sheet, so Refresh can match them
+      const record = {
+        type: 'Measurement',
+        date: m.date,
+        time: localTime(new Date()),
+        activity: 'Body Measurements',
+        duration: '',
+        weight: m.weight,
+        notes: `Chest:${m.chest} Waist:${m.waist} Hips:${m.hips} Arm(L/R):${m.armL}/${m.armR} Thigh(L/R):${m.thighL}/${m.thighR} ${m.notes}`.trim()
+      };
+      logs.push(record);
+      localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(logs));
+
+      render();
+      el('mNotes').value = '';
+
+      if (scriptUrl) {
+        try {
+          el('saveMeasureBtn').disabled = true;
+          await sendToSheet(record);
+          showStatus('measureStatus', 'Saved on this device and sent to Google Sheets. Press Refresh to confirm it arrived.');
+        } catch (err) {
+          showStatus('measureStatus', 'Saved locally, but Google Sheets sync failed.', true);
+        } finally {
+          el('saveMeasureBtn').disabled = false;
+        }
+      } else {
+        showStatus('measureStatus', 'Measurements saved locally!');
+      }
+    });
+
+    el('syncFromSheetBtn').addEventListener('click', async () => {
+      if (!scriptUrl) {
+        el('settingsPanel').classList.add('open');
+        showStatus('settingsStatus', 'Please paste your Google Apps Script URL first.', true);
+        return;
+      }
+      try {
+        const res = await fetch(scriptUrl);
+        const json = await res.json();
+        if (json.status !== 'ok' || !Array.isArray(json.data)) {
+          showStatus('globalStatus', 'Google Sheets returned an error: ' + (json.message || 'unexpected response'), true);
+        } else {
+          const fromSheet = json.data.map(r => ({
+            type: r['Type'] || 'Workout',
+            date: sheetDate(r['Date']),
+            time: sheetTime(r['Time']),
+            activity: r['Workout / Activity'] || '',
+            duration: r['Duration (min)'] || '',
+            weight: r['Weight (kg)'] || '',
+            notes: r['Notes'] || '',
+            synced: true
+          }));
+          logs = mergeWithSheet(logs, fromSheet, logKey);
+          const sheetMeasurements = fromSheet.filter(l => l.type === 'Measurement').map(parseMeasurement).filter(Boolean);
+          measurements = mergeWithSheet(measurements, sheetMeasurements, measureKey);
+          localStorage.setItem(STORAGE_KEY_MEAS, JSON.stringify(measurements));
+          const localOnly = logs.length - fromSheet.length;
+          localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(logs));
+          render();
+          showStatus('globalStatus', `Loaded ${fromSheet.length} entries from Google Sheets.` + (localOnly ? ` ${localOnly} saved only on this device.` : ''));
+        }
+      } catch (err) {
+        showStatus('globalStatus', 'Could not load from Google Sheets. Check URL & deployment access ("Anyone").', true);
+      }
+    });
+
+    el('exportCsvBtn').addEventListener('click', () => {
+      const headers = ['Date', 'Time', 'Type', 'Activity', 'Duration (min)', 'Weight (kg)', 'Notes'];
+      const rows = logs.map(l => [l.date, l.time, l.type, l.activity, l.duration, l.weight, l.notes]
+        .map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
+      const csv = [headers.join(','), ...rows].join('\n');
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `bloomtrack-logs-${localDate(new Date())}.csv`;
+      a.click();
+    });
+
+    setNowDefaults();
+    updateSyncIndicator();
+    renderExercises();
+    render();
+  </script>
+</body>
+</html>
