@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hobby Tracker — Arts & Reading</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --art: #7c3aed;
+      --art-soft: #ede9fe;
+      --read: #0d9488;
+      --read-soft: #ccfbf1;
+      --primary: #111827;
+      --danger: #dc2626;
+      --radius: 14px;
+      --shadow: 0 4px 16px rgba(17, 24, 39, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 60px;
+    }
+
+    /* Header & Nav */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .header-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.15rem;
+    }
+    .brand-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--art), var(--read));
+    }
+    nav {
+      display: flex;
+      gap: 6px;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 10px;
+    }
+    .nav-btn {
+      border: none;
+      background: transparent;
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .nav-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-ghost { background: var(--bg); color: var(--text); }
+    .btn-danger { background: #fee2e2; color: var(--danger); }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; border-radius: 8px; }
+
+    /* Layout */
+    main {
+      max-width: 1080px;
+      margin: 24px auto;
+      padding: 0 20px;
+    }
+    .sync-banner {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .status-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 6px;
+      background: #10b981;
+    }
+    .status-dot.local { background: #f59e0b; }
+
+    /* Stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+    .stat-label { font-size: 0.82rem; color: var(--muted); font-weight: 500; }
+    .stat-value { font-size: 1.65rem; font-weight: 700; margin-top: 4px; }
+    .stat-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+    @media (max-width: 640px) {
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+      .stat-card { padding: 14px; }
+      .stat-value { font-size: 1.4rem; }
+      .stat-card:nth-child(3n) { grid-column: 1 / -1; }
+    }
+
+    /* Time charts */
+    .time-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+      margin-bottom: 24px;
+    }
+    .time-panel h2 { font-size: 1.05rem; margin-bottom: 14px; }
+    .time-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 20px 40px; }
+    .time-charts h3 { font-size: 0.85rem; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 62px 1fr;
+      align-items: center;
+      position: relative;
+      padding: 5px 0;
+      font-size: 0.85rem;
+      border-radius: 6px;
+    }
+    .bar-row:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .bar-track { display: flex; align-items: center; gap: 8px; border-left: 1px solid #9ca3af; min-height: 22px; }
+    .bar { height: 20px; border-radius: 0 4px 4px 0; }
+    .bar-value { width: 64px; font-weight: 600; white-space: nowrap; }
+    .bar-tip {
+      display: none;
+      position: absolute;
+      left: 62px;
+      bottom: 100%;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.78rem;
+      padding: 5px 9px;
+      border-radius: 6px;
+      z-index: 5;
+      pointer-events: none;
+    }
+    .bar-row:hover .bar-tip, .bar-row:focus .bar-tip { display: block; }
+
+    /* Filters */
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+      align-items: center;
+    }
+    .search-input, .select-input {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+    .search-input { flex: 1; min-width: 180px; }
+    .toolbar .select-input { width: auto; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Cards Grid */
+    .section-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin: 20px 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+    .badge-art { background: var(--art-soft); color: var(--art); }
+    .badge-reading { background: var(--read-soft); color: var(--read); }
+    .status-pill {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--bg);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    .card-title { font-size: 1.05rem; font-weight: 700; }
+    .card-meta { font-size: 0.84rem; color: var(--muted); }
+    .card-notes {
+      font-size: 0.85rem;
+      color: #374151;
+      background: var(--bg);
+      padding: 8px 10px;
+      border-radius: 8px;
+      white-space: pre-wrap;
+    }
+    .progress-wrap { margin-top: 2px; }
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill { height: 100%; border-radius: 999px; transition: width 0.2s ease; }
+    .fill-art { background: var(--art); }
+    .fill-reading { background: var(--read); }
+
+    .card-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: auto;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      color: var(--muted);
+      grid-column: 1 / -1;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 500px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .modal-header h2 { font-size: 1.15rem; }
+    .form-group { margin-bottom: 12px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: #374151;
+    }
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 11px;
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+    textarea { min-height: 72px; resize: vertical; }
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>Hobby Tracker</span>
+      </div>
+      <nav>
+        <button class="nav-btn active" data-tab="dashboard">Dashboard</button>
+        <button class="nav-btn" data-tab="art">Arts Sessions</button>
+        <button class="nav-btn" data-tab="reading">Reading</button>
+      </nav>
+      <button class="btn btn-primary" id="openAddBtn">+ Log Activity</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="sync-banner">
+      <span id="syncStatus"><span class="status-dot local"></span>Loading...</span>
+      <button class="btn btn-ghost btn-sm" id="refreshBtn">Refresh</button>
+    </div>
+
+    <!-- Stats Summary -->
+    <section class="stats-grid" id="statsGrid"></section>
+
+    <!-- Time charts (dashboard only) -->
+    <section class="time-panel" id="timePanel"></section>
+
+    <!-- Filters (shown on Arts & Reading tabs) -->
+    <div class="toolbar hidden" id="toolbar">
+      <input type="text" class="search-input" id="searchInput" placeholder="Search title, author, medium, or notes..." />
+      <select class="select-input" id="statusFilter">
+        <option value="all">All Statuses</option>
+        <option value="planned">Planned / Idea</option>
+        <option value="in_progress">In Progress</option>
+        <option value="completed">Completed</option>
+        <option value="paused">Paused / DNF</option>
+      </select>
+    </div>
+
+    <!-- Dynamic Content -->
+    <section id="contentArea"></section>
+  </main>
+
+  <!-- Add / Edit Modal -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">Log Activity</h2>
+        <button class="btn btn-ghost btn-sm" id="closeModalBtn">Close</button>
+      </div>
+      <form id="hobbyForm">
+        <input type="hidden" id="entryId" />
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="category">Category</label>
+            <select id="category" required>
+              <option value="art">Art Session</option>
+              <option value="reading">Reading</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="status">Status</label>
+            <select id="status" required>
+              <option value="planned">Planned / Idea</option>
+              <option value="in_progress">In Progress</option>
+              <option value="completed">Completed</option>
+              <option value="paused">Paused / DNF</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="title">Title</label>
+          <input type="text" id="title" placeholder="Piece name or book title" required />
+        </div>
+
+        <!-- Art-Specific Fields -->
+        <div id="artFields">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="medium">Medium</label>
+              <input type="text" id="medium" placeholder="e.g. Watercolor, Digital, Ink" />
+            </div>
+            <div class="form-group">
+              <label for="tags">Tags (comma-separated)</label>
+              <input type="text" id="tags" placeholder="e.g. cozy, landscape" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Reading-Specific Fields -->
+        <div id="readingFields" class="hidden">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="author">Author</label>
+              <input type="text" id="author" placeholder="Author name" />
+            </div>
+            <div class="form-group">
+              <label for="format">Format</label>
+              <select id="format">
+                <option value="Physical">Physical</option>
+                <option value="Ebook">Ebook</option>
+                <option value="Audiobook">Audiobook</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="currentPage">Current Page</label>
+              <input type="number" id="currentPage" min="0" value="0" />
+            </div>
+            <div class="form-group">
+              <label for="totalPages">Total Pages</label>
+              <input type="number" id="totalPages" min="0" value="0" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="rating">Rating (1–5, optional)</label>
+            <input type="number" id="rating" min="1" max="5" step="0.5" placeholder="e.g. 4.5" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="durationMinutes">Total Minutes</label>
+            <input type="number" id="durationMinutes" min="0" placeholder="e.g. 60" />
+          </div>
+          <div class="form-group">
+            <label for="sessions">Number of Sessions</label>
+            <input type="number" id="sessions" min="1" placeholder="e.g. 2" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="notes">Notes / Reflections / Quotes</label>
+          <textarea id="notes" placeholder="Session takeaways, favorite quotes, or ideas..."></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" id="cancelBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveBtn">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Log Session Modal -->
+  <div class="modal-backdrop" id="sessionBackdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="sessionTitle">Log Session</h2>
+        <button type="button" class="btn btn-ghost btn-sm" id="closeSessionBtn">Close</button>
+      </div>
+      <form id="sessionForm">
+        <div class="form-group">
+          <label for="sessionMinutes">Minutes this session</label>
+          <input type="number" id="sessionMinutes" min="1" required placeholder="e.g. 45" />
+        </div>
+        <div class="form-group" id="sessionPageGroup">
+          <label for="sessionPage">Page you reached</label>
+          <input type="number" id="sessionPage" min="0" />
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-primary" id="saveSessionBtn">Save Session</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const isAppsScript = typeof google !== "undefined" && google.script && google.script.run;
+    const STORAGE_KEY = "hobby_tracker_arts_reading_v1";
+
+    let items = [];
+    let activeTab = "dashboard";
+    let busy = false;      // true while a Google Sheets call is running
+    let formSession = 0;   // identifies which opening of the form a save belongs to
+
+    // One Sheets call at a time, so a slow response can't overwrite a newer change.
+    function setBusy(value) {
+      busy = value;
+      document.querySelectorAll("#contentArea button, #saveBtn, #saveSessionBtn, #refreshBtn")
+        .forEach((b) => { b.disabled = value; });
+    }
+
+    function writeLocal() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+        return true;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    const STATUS_LABELS = {
+      planned: "Planned",
+      in_progress: "In Progress",
+      completed: "Completed",
+      paused: "Paused / DNF"
+    };
+
+    const sampleData = [
+      {
+        id: "sample-art-1",
+        category: "art",
+        title: "Botanical Sketchbook Study",
+        status: "in_progress",
+        rating: "",
+        notes: "Practicing loose ink lines before light watercolor washes.",
+        tags: "botanical, sketchbook",
+        medium: "Ink & Watercolor",
+        durationMinutes: 90,
+        sessions: 2,
+        author: "",
+        format: "",
+        currentPage: 0,
+        totalPages: 0,
+        updatedAt: new Date().toISOString()
+      },
+      {
+        id: "sample-read-1",
+        category: "reading",
+        title: "Atomic Habits",
+        status: "in_progress",
+        rating: 4.5,
+        notes: "Small consistent sessions beat rare marathon days.",
+        tags: "",
+        medium: "",
+        durationMinutes: 75,
+        sessions: 3,
+        author: "James Clear",
+        format: "Physical",
+        currentPage: 120,
+        totalPages: 320,
+        updatedAt: new Date().toISOString()
+      }
+    ];
+
+    function setSyncStatus(message, isLive) {
+      const el = document.getElementById("syncStatus");
+      el.innerHTML = `<span class="status-dot ${isLive ? "" : "local"}"></span>${escapeHtml(message)}`;
+    }
+
+    function loadData() {
+      if (isAppsScript) {
+        setBusy(true);
+        setSyncStatus("Syncing with Google Sheet...", true);
+        google.script.run
+          .withSuccessHandler((data) => {
+            setBusy(false);
+            if (Array.isArray(data)) {
+              items = data;
+              setSyncStatus("Connected to Google Sheets", true);
+            } else {
+              setSyncStatus("Sheet error: no list returned. Check getHobbies() (raw Date values can cause this).", false);
+            }
+            render();
+          })
+          .withFailureHandler((err) => {
+            setBusy(false);
+            setSyncStatus("Sheet error: " + err.message, false);
+            render();
+          })
+          .getHobbies();
+      } else {
+        let raw = null;
+        let message = "Local Preview Mode (localStorage)";
+        try {
+          raw = localStorage.getItem(STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : sampleData;
+          if (!Array.isArray(parsed)) throw new Error("Saved data is not a list");
+          items = parsed;
+          if (!raw) writeLocal();
+        } catch (err) {
+          items = [];
+          message = "Saved data could not be read";
+          // Keep the unreadable data so the next save doesn't destroy it.
+          try {
+            if (raw) {
+              localStorage.setItem(STORAGE_KEY + "_backup", raw);
+              message += " (a backup was kept)";
+            }
+          } catch (e) { /* storage unavailable */ }
+        }
+        setSyncStatus(message, false);
+        render();
+      }
+    }
+
+    function persistSave(record, onSaved) {
+      if (busy) return;
+      if (isAppsScript) {
+        setBusy(true);
+        setSyncStatus("Saving to Google Sheet...", true);
+        google.script.run
+          .withSuccessHandler((updatedList) => {
+            setBusy(false);
+            if (onSaved) onSaved();
+            if (!Array.isArray(updatedList)) { loadData(); return; }
+            items = updatedList;
+            // A sheet without a "sessions" column drops the count, which would skew the averages.
+            const saved = items.find((i) => i.id === record.id);
+            if (record.sessions > 0 && saved && !Number(saved.sessions)) {
+              setSyncStatus('Saved, but the session count was not kept. Add a "sessions" column to the Sheet.', false);
+            } else {
+              setSyncStatus("Saved to Google Sheets", true);
+            }
+            render();
+          })
+          .withFailureHandler((err) => {
+            setBusy(false);
+            setSyncStatus("Save failed", false);
+            alert("Failed to save: " + err.message);
+          })
+          .saveHobby(record);
+      } else {
+        const idx = items.findIndex((i) => i.id === record.id);
+        if (idx >= 0) items[idx] = record;
+        else items.unshift(record);
+        const ok = writeLocal();
+        setSyncStatus(ok ? "Saved locally" : "Not saved: browser storage is unavailable. Changes will be lost on reload.", false);
+        if (onSaved) onSaved();
+        render();
+      }
+    }
+
+    function persistDelete(id) {
+      if (busy) return;
+      if (!confirm("Delete this entry?")) return;
+      if (isAppsScript) {
+        setBusy(true);
+        setSyncStatus("Deleting from Google Sheet...", true);
+        google.script.run
+          .withSuccessHandler((updatedList) => {
+            setBusy(false);
+            items = Array.isArray(updatedList) ? updatedList : items.filter((i) => i.id !== id);
+            setSyncStatus("Connected to Google Sheets", true);
+            render();
+          })
+          .withFailureHandler((err) => {
+            setBusy(false);
+            setSyncStatus("Delete failed", false);
+            alert("Delete failed: " + err.message);
+          })
+          .deleteHobby(id);
+      } else {
+        items = items.filter((i) => i.id !== id);
+        const ok = writeLocal();
+        setSyncStatus(ok ? "Deleted locally" : "Not saved: browser storage is unavailable.", false);
+        render();
+      }
+    }
+
+    function quickIncrement(id, addTime) {
+      const item = items.find((i) => i.id === id);
+      if (!item) return;
+      const updated = { ...item, updatedAt: new Date().toISOString() };
+      // Logging progress restarts planned or paused items; completed ones stay completed.
+      if (updated.status !== "completed") updated.status = "in_progress";
+      if (addTime) {
+        updated.sessions = getSessions(item) + 1;
+        updated.durationMinutes = getMinutes(item) + 30;
+      } else {
+        const next = (Number(updated.currentPage) || 0) + 10;
+        const total = Number(updated.totalPages) || 0;
+        updated.currentPage = total > 0 ? Math.min(next, total) : next;
+        if (total > 0 && updated.currentPage >= total) updated.status = "completed";
+      }
+      persistSave(updated);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function getMinutes(item) {
+      return Math.max(0, Number(item.durationMinutes) || 0);
+    }
+
+    // Entries saved before session counts existed count as one session.
+    function getSessions(item) {
+      return getMinutes(item) > 0 ? Math.max(1, Number(item.sessions) || 0) : 0;
+    }
+
+    function getTimeTotals(category) {
+      const list = items.filter((i) => i.category === category);
+      const minutes = list.reduce((sum, i) => sum + getMinutes(i), 0);
+      const sessions = list.reduce((sum, i) => sum + getSessions(i), 0);
+      return { minutes, sessions, avg: sessions ? minutes / sessions : 0 };
+    }
+
+    function renderTimeCharts() {
+      const panel = document.getElementById("timePanel");
+      panel.classList.toggle("hidden", activeTab !== "dashboard");
+      const rows = [["art", "Arts"], ["reading", "Reading"]].map(([key, label]) => {
+        return { key, label, ...getTimeTotals(key) };
+      });
+      const chart = (title, field, format) => {
+        const max = Math.max(...rows.map((row) => row[field]));
+        return `<div><h3>${title}</h3>${rows.map((row) => {
+          const share = max > 0 ? row[field] / max : 0;
+          const tip = `${row.minutes} min over ${row.sessions} session${row.sessions === 1 ? "" : "s"}`;
+          return `
+            <div class="bar-row" tabindex="0">
+              <span>${row.label}</span>
+              <div class="bar-track">
+                ${share > 0 ? `<div class="bar fill-${row.key}" style="width:calc((100% - 72px) * ${share})"></div>` : ""}
+                <span class="bar-value">${format(row[field])}</span>
+              </div>
+              <span class="bar-tip">${row.label}: ${tip}</span>
+            </div>`;
+        }).join("")}</div>`;
+      };
+      panel.innerHTML = `
+        <h2>Time Spent</h2>
+        <div class="time-charts">
+          ${chart("Total hours", "minutes", (v) => (v / 60).toFixed(1) + " h")}
+          ${chart("Average per session", "avg", (v) => Math.round(v) + " min")}
+        </div>`;
+    }
+
+    function renderStats() {
+      const statCard = (label, value, sub) => `
+        <div class="stat-card">
+          <div class="stat-label">${label}</div>
+          <div class="stat-value">${value}</div>
+          <div class="stat-sub">${sub}</div>
+        </div>`;
+      const timeCards = (category, label) => {
+        const t = getTimeTotals(category);
+        return statCard(`${label}: Total Time`, `${(t.minutes / 60).toFixed(1)} h`, `${t.minutes} min logged`)
+          + statCard(`${label}: Average per Session`, `${Math.round(t.avg)} min`, `${t.sessions} session${t.sessions === 1 ? "" : "s"}`);
+      };
+      const active = (list) => list.filter((i) => i.status === "in_progress").length;
+      const artItems = items.filter((i) => i.category === "art");
+      const readItems = items.filter((i) => i.category === "reading");
+      const finishedBooks = readItems.filter((i) => i.status === "completed").length;
+
+      let html = "";
+      if (activeTab !== "reading") {
+        html += timeCards("art", "Arts") + (activeTab === "art"
+          ? statCard("Active Art Projects", active(artItems), `${artItems.length} in total`)
+          : statCard("Currently Active", active(items), "Across Arts & Reading"));
+      }
+      if (activeTab !== "art") {
+        html += timeCards("reading", "Reading")
+          + statCard("Books Finished", finishedBooks, `${readItems.length} total on shelf`);
+      }
+      document.getElementById("statsGrid").innerHTML = html;
+    }
+
+    function buildCard(item) {
+      const isArt = item.category === "art";
+      const badgeClass = isArt ? "badge-art" : "badge-reading";
+      const badgeText = isArt ? "Art" : "Reading";
+      const mins = getMinutes(item);
+      const count = getSessions(item);
+      const timeText = `${mins} min${count ? ` (${count} session${count === 1 ? "" : "s"})` : ""}`;
+      const ratingText = !isArt && item.rating ? ` · ★ ${escapeHtml(item.rating)}` : "";
+
+      let meta = "";
+      let progressHtml = "";
+
+      if (isArt) {
+        meta = `${escapeHtml(item.medium || "Mixed Media")} · ${timeText}`;
+      } else {
+        const cur = Number(item.currentPage) || 0;
+        const tot = Number(item.totalPages) || 0;
+        const pct = tot > 0 ? Math.min(100, Math.round((cur / tot) * 100)) : 0;
+        meta = `${escapeHtml(item.author || "Unknown Author")} · ${escapeHtml(item.format || "Book")} · ${timeText}${ratingText}`;
+        progressHtml = `
+          <div class="progress-wrap">
+            <div class="progress-label">
+              <span>${cur}${tot > 0 ? " / " + tot : ""} pages</span>
+              <span>${tot > 0 ? pct + "%" : ""}</span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill fill-reading" style="width:${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }
+
+      const tagsHtml = isArt && item.tags
+        ? `<div class="card-meta">${String(item.tags).split(",").map((t) => `#${escapeHtml(t.trim())}`).filter((t) => t !== "#").join(" ")}</div>`
+        : "";
+
+      return `
+        <article class="card">
+          <div class="card-top">
+            <span class="badge ${badgeClass}">${badgeText}</span>
+            <span class="status-pill">${escapeHtml(STATUS_LABELS[item.status] || item.status)}</span>
+          </div>
+          <div class="card-title">${escapeHtml(item.title)}</div>
+          <div class="card-meta">${meta}</div>
+          ${progressHtml}
+          ${item.notes ? `<div class="card-notes">${escapeHtml(item.notes)}</div>` : ""}
+          ${tagsHtml}
+          <div class="card-actions">
+${isArt ? "" : `<button class="btn btn-ghost btn-sm" data-action="pages" data-id="${escapeHtml(item.id)}" ${busy ? "disabled" : ""}>+10 pages</button>`}
+            <button class="btn btn-ghost btn-sm" data-action="time" data-id="${escapeHtml(item.id)}" ${busy ? "disabled" : ""}>+30 min</button>
+            <button class="btn btn-ghost btn-sm" data-action="session" data-id="${escapeHtml(item.id)}" ${busy ? "disabled" : ""}>Log session</button>
+            <button class="btn btn-ghost btn-sm" data-action="edit" data-id="${escapeHtml(item.id)}" ${busy ? "disabled" : ""}>Edit</button>
+            <button class="btn btn-danger btn-sm" data-action="delete" data-id="${escapeHtml(item.id)}" ${busy ? "disabled" : ""}>Delete</button>
+          </div>
+        </article>
+      `;
+    }
+
+    function render() {
+      renderStats();
+      renderTimeCharts();
+      const content = document.getElementById("contentArea");
+      const toolbar = document.getElementById("toolbar");
+
+      if (activeTab === "dashboard") {
+        toolbar.classList.add("hidden");
+        const active = items.filter((i) => i.status === "in_progress");
+
+        content.innerHTML = `
+          <div class="section-title"><span>Currently Active</span></div>
+          <div class="cards-grid">
+            ${active.length ? active.map(buildCard).join("") : `<div class="empty-state">No active art pieces or books yet. Click <strong>+ Log Activity</strong> to start.</div>`}
+          </div>
+        `;
+        return;
+      }
+
+      toolbar.classList.remove("hidden");
+      const q = document.getElementById("searchInput").value.toLowerCase().trim();
+      const statusVal = document.getElementById("statusFilter").value;
+
+      const filtered = items.filter((i) => {
+        if (i.category !== activeTab) return false;
+        if (statusVal !== "all" && i.status !== statusVal) return false;
+        if (q) {
+          const hay = [i.title, i.author, i.medium, i.category === "art" ? i.tags : "", i.notes].join(" ").toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const heading = activeTab === "art" ? "Arts Sessions" : "Reading Shelf";
+      content.innerHTML = `
+        <div class="section-title"><span>${heading} (${filtered.length})</span></div>
+        <div class="cards-grid">
+          ${filtered.length ? filtered.map(buildCard).join("") : `<div class="empty-state">No matching entries found.</div>`}
+        </div>
+      `;
+    }
+
+    // Modal controls
+    const modal = document.getElementById("modalBackdrop");
+    const categoryEl = document.getElementById("category");
+
+    function clearFormErrors() {
+      document.getElementById("title").setCustomValidity("");
+      document.getElementById("currentPage").setCustomValidity("");
+    }
+
+    function syncCategoryFields() {
+      const isArt = categoryEl.value === "art";
+      document.getElementById("artFields").classList.toggle("hidden", !isArt);
+      document.getElementById("readingFields").classList.toggle("hidden", isArt);
+      // Disabled fields skip validation, so a hidden bad value can't block Save.
+      document.querySelectorAll("#artFields input").forEach((el) => { el.disabled = !isArt; });
+      document.querySelectorAll("#readingFields input, #readingFields select").forEach((el) => { el.disabled = isArt; });
+      clearFormErrors();
+    }
+
+    function openAdd() {
+      formSession++;
+      document.getElementById("modalTitle").textContent = "Log Activity";
+      document.getElementById("hobbyForm").reset();
+      document.getElementById("entryId").value = "";
+      categoryEl.value = activeTab === "reading" ? "reading" : "art";
+      syncCategoryFields();
+      modal.classList.add("open");
+    }
+
+    function openEdit(id) {
+      const item = items.find((i) => i.id === id);
+      if (!item) return;
+      formSession++;
+      document.getElementById("modalTitle").textContent = "Edit Entry";
+      document.getElementById("entryId").value = item.id;
+      document.getElementById("category").value = item.category;
+      document.getElementById("status").value = item.status;
+      document.getElementById("title").value = item.title || "";
+      document.getElementById("medium").value = item.medium || "";
+      document.getElementById("durationMinutes").value = item.durationMinutes || "";
+      document.getElementById("sessions").value = getSessions(item) || "";
+      document.getElementById("author").value = item.author || "";
+      document.getElementById("format").value = item.format || "Physical";
+      document.getElementById("currentPage").value = item.currentPage || 0;
+      document.getElementById("totalPages").value = item.totalPages || 0;
+      document.getElementById("rating").value = item.rating || "";
+      document.getElementById("tags").value = item.tags || "";
+      document.getElementById("notes").value = item.notes || "";
+      syncCategoryFields();
+      modal.classList.add("open");
+    }
+
+    function closeModal() {
+      modal.classList.remove("open");
+    }
+
+    // Log-session form
+    const sessionModal = document.getElementById("sessionBackdrop");
+    const sessionPageEl = document.getElementById("sessionPage");
+    let sessionItemId = null;
+
+    function openSession(item) {
+      sessionItemId = item.id;
+      const isReading = item.category === "reading";
+      document.getElementById("sessionForm").reset();
+      document.getElementById("sessionTitle").textContent = "Log Session: " + item.title;
+      document.getElementById("sessionPageGroup").classList.toggle("hidden", !isReading);
+      sessionPageEl.disabled = !isReading;
+      sessionPageEl.value = Number(item.currentPage) || 0;
+      if (Number(item.totalPages) > 0) sessionPageEl.max = item.totalPages;
+      else sessionPageEl.removeAttribute("max");
+      sessionModal.classList.add("open");
+      document.getElementById("sessionMinutes").focus();
+    }
+
+    document.getElementById("closeSessionBtn").addEventListener("click", () => sessionModal.classList.remove("open"));
+    document.getElementById("sessionForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const item = items.find((i) => i.id === sessionItemId);
+      if (busy || !item) return;
+      const updated = {
+        ...item,
+        durationMinutes: getMinutes(item) + Number(document.getElementById("sessionMinutes").value),
+        sessions: getSessions(item) + 1,
+        updatedAt: new Date().toISOString()
+      };
+      if (updated.status !== "completed") updated.status = "in_progress";
+      if (item.category === "reading") {
+        updated.currentPage = Number(sessionPageEl.value) || 0;
+        const total = Number(item.totalPages) || 0;
+        if (total > 0 && updated.currentPage >= total) updated.status = "completed";
+      }
+      persistSave(updated, () => {
+        if (sessionItemId === item.id) sessionModal.classList.remove("open");
+      });
+    });
+
+    document.getElementById("openAddBtn").addEventListener("click", openAdd);
+    document.getElementById("closeModalBtn").addEventListener("click", closeModal);
+    document.getElementById("cancelBtn").addEventListener("click", closeModal);
+    document.getElementById("refreshBtn").addEventListener("click", loadData);
+    categoryEl.addEventListener("change", syncCategoryFields);
+
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeTab = btn.dataset.tab;
+        render();
+      });
+    });
+
+    document.getElementById("contentArea").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-action]");
+      if (!btn) return;
+      const item = items.find((i) => String(i.id) === btn.dataset.id);
+      if (!item) return;
+      if (btn.dataset.action === "time") quickIncrement(item.id, true);
+      else if (btn.dataset.action === "pages") quickIncrement(item.id, false);
+      else if (btn.dataset.action === "session") openSession(item);
+      else if (btn.dataset.action === "edit") openEdit(item.id);
+      else persistDelete(item.id);
+    });
+
+    document.getElementById("searchInput").addEventListener("input", render);
+    document.getElementById("statusFilter").addEventListener("change", render);
+
+    document.getElementById("hobbyForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (busy) return;
+      const titleEl = document.getElementById("title");
+      if (!titleEl.value.trim()) {
+        titleEl.setCustomValidity("Please enter a title.");
+        titleEl.reportValidity();
+        return;
+      }
+      const isReading = categoryEl.value === "reading";
+      const pageEl = document.getElementById("currentPage");
+      const total = Number(document.getElementById("totalPages").value) || 0;
+      if (isReading && total > 0) {
+        if (Number(pageEl.value) > total) {
+          pageEl.setCustomValidity("Current page can't be more than total pages.");
+          pageEl.reportValidity();
+          return;
+        }
+        if (document.getElementById("status").value === "completed") pageEl.value = total;
+      }
+      // Keep the new id in the form so a retry after a failed save can't create a duplicate.
+      const idEl = document.getElementById("entryId");
+      const id = items.find((i) => String(i.id) === idEl.value)?.id || idEl.value || ("h-" + Date.now());
+      idEl.value = id;
+      const minutes = Number(document.getElementById("durationMinutes").value) || 0;
+      const record = {
+        id,
+        category: document.getElementById("category").value,
+        title: document.getElementById("title").value.trim(),
+        status: document.getElementById("status").value,
+        rating: document.getElementById("rating").value,
+        notes: document.getElementById("notes").value.trim(),
+        tags: document.getElementById("tags").value.trim(),
+        medium: document.getElementById("medium").value.trim(),
+        durationMinutes: minutes,
+        sessions: minutes > 0 ? Number(document.getElementById("sessions").value) || 1 : 0,
+        author: document.getElementById("author").value.trim(),
+        format: document.getElementById("format").value,
+        currentPage: Number(document.getElementById("currentPage").value) || 0,
+        totalPages: Number(document.getElementById("totalPages").value) || 0,
+        updatedAt: new Date().toISOString()
+      };
+      const session = formSession;
+      persistSave(record, () => { if (session === formSession) closeModal(); });
+    });
+    document.getElementById("hobbyForm").addEventListener("input", clearFormErrors);
+
+    loadData();
+  </script>
+</body>
+</html>
